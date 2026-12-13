@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rebuild the reference, re-record the corpus from knap's own tests, and
 # regenerate the golden outputs and fuzz goldens (all committed; generators are seeded).
-# usage: KNAP_SRC=path/to/knap tools/knap-ref/regen.sh [scratch-dir]
+# usage: KNAP_SRC=path/to/knap tools/template-ref/regen.sh [scratch-dir]
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -12,7 +12,7 @@ rm -f /tmp/knap-corpus.jsonl
 # Some reference tests may fail; what they recorded is still valid. An empty
 # recording is not: keep the committed corpus.
 [ -s /tmp/knap-corpus.jsonl ] || { echo "no corpus recorded" >&2; exit 1; }
-sort -u /tmp/knap-corpus.jsonl > "$root/tests/knap/corpus.jsonl"
-TZ=UTC node "$here/gen-golden.mjs" "$root/tests/knap/corpus.jsonl" "$root/tests/knap/golden.jsonl" "$ref"
-TZ=UTC node "$here/gen-fuzz.mjs" "$root/tests/knap/corpus.jsonl" "$root/tests/knap/fuzz-golden.jsonl" "$ref" "${FUZZ_COUNT:-2500}"
-TZ=UTC node "$here/gen-filter-fuzz.mjs" "$root/tests/knap/corpus.jsonl" "$root/tests/knap/filters-fuzz-golden.jsonl" "$ref"
+sort -u /tmp/knap-corpus.jsonl > "$root/tests/template/corpus.jsonl"
+TZ=UTC node "$here/gen-golden.mjs" "$root/tests/template/corpus.jsonl" "$root/tests/template/golden.jsonl" "$ref"
+TZ=UTC node "$here/gen-fuzz.mjs" "$root/tests/template/corpus.jsonl" "$root/tests/template/fuzz-golden.jsonl" "$ref" "${FUZZ_COUNT:-2500}"
+TZ=UTC node "$here/gen-filter-fuzz.mjs" "$root/tests/template/corpus.jsonl" "$root/tests/template/filters-fuzz-golden.jsonl" "$ref"

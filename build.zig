@@ -7,19 +7,30 @@ pub fn build(b: *std.Build) void {
     // ---- the library ----
     const zmd_mod = b.addModule("zmd", .{ .root_source_file = b.path("src/root.zig"), .target = target, .optimize = optimize });
 
-    const cli = b.addExecutable(.{ .name = "zmd", .root_module = b.createModule(.{
+    // The template language (src/template, a port of knap). Its regex filters use PCRE2 (C).
+    const template_mod = b.addModule("template", .{ .root_source_file = b.path("src/template/root.zig"), .target = target, .optimize = optimize, .link_libc = true });
+    addPcre2(b, template_mod);
+
+    // The `zmd` command line, including `zmd template`.
+    const cli_mod = b.createModule(.{
         .root_source_file = b.path("src/cli.zig"),
         .target = target,
         .optimize = optimize,
-        .imports = &.{.{ .name = "zmd", .module = zmd_mod }},
-    }) });
+        .link_libc = true,
+        .imports = &.{
+            .{ .name = "zmd", .module = zmd_mod },
+            .{ .name = "template", .module = template_mod },
+        },
+    });
+    cli_mod.addOptions("build_options", templateOptions(b, true));
+    const cli = b.addExecutable(.{ .name = "zmd", .root_module = cli_mod });
     b.installArtifact(cli);
 
     // Static library with the C ABI (include/zmd.h). No libc at build time:
     // malloc/free resolve against the app at link time.
     // The template engine (include/zmd_template.h) bundles PCRE2 (C), so it needs libc
     // headers at build time. -Dtemplates=false builds the Markdown-only library.
-    const with_templates = b.option(bool, "templates", "Include the knap template engine C API (default: true)") orelse true;
+    const with_templates = b.option(bool, "templates", "Include the template engine C API (default: true)") orelse true;
     const ios_sysroot = b.option([]const u8, "ios-sysroot", "iOS SDK path for the iOS slices' libc headers (default: Zig's bundled Darwin headers)");
     // On non-Apple targets Zig adds no libc headers unless asked, so request them
     // for PCRE2. A static archive never bundles libc, so this only adds headers.
@@ -150,29 +161,18 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&b.addRunArtifact(ctest).step);
     if (with_templates) test_step.dependOn(&b.addRunArtifact(ctpl).step);
 
-    // ---- knap template language ----
-    const knap_mod = b.addModule("knap", .{ .root_source_file = b.path("src/knap/root.zig"), .target = target, .optimize = optimize });
-    addPcre2(b, knap_mod);
-    const knap_cli = b.addExecutable(.{ .name = "knap", .root_module = b.createModule(.{
-        .root_source_file = b.path("src/knap_cli.zig"),
-        .target = target,
-        .optimize = optimize,
-        .link_libc = true,
-        .imports = &.{.{ .name = "knap", .module = knap_mod }},
-    }) });
-    b.installArtifact(knap_cli);
-    const knap_test_mod = b.createModule(.{
-        .root_source_file = b.path("src/knap/root.zig"),
+    // ---- template language tests ----
+    const template_test_mod = b.createModule(.{
+        .root_source_file = b.path("src/template/root.zig"),
         .target = target,
         .optimize = optimize,
         .link_libc = true,
     });
-    addPcre2(b, knap_test_mod);
-    const knap_tests = b.addTest(.{ .root_module = knap_test_mod });
-    const knap_test_step = b.step("test-knap", "Run the knap template engine tests");
-    const run_knap_tests = b.addRunArtifact(knap_tests);
-    knap_test_step.dependOn(&run_knap_tests.step);
-    if (with_templates) test_step.dependOn(knap_test_step);
+    addPcre2(b, template_test_mod);
+    const template_tests = b.addTest(.{ .root_module = template_test_mod });
+    const template_test_step = b.step("test-template", "Run the template engine tests");
+    template_test_step.dependOn(&b.addRunArtifact(template_tests).step);
+    if (with_templates) test_step.dependOn(template_test_step);
 
     // ---- md4c (C), for benchmarking and conformance comparison ----
     // Lazy, and only requested when zmd is the root project: packages that

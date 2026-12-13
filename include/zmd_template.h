@@ -1,5 +1,5 @@
 /*
- * zmd_template — the knap template language (variables, filters, logic) that
+ * zmd_template — zmd's template language (variables, filters, logic) that
  * turns data into Markdown. Link it from the same library as zmd.h.
  *
  *   ZmdTplEngine *e = zmd_tpl_engine_new();
@@ -71,10 +71,10 @@ typedef struct ZmdTplFilterCall ZmdTplFilterCall;
 #define ZMD_TPL_FILTER_ERROR  (-1) /* *out is a message: FILTER_ERROR "Filter \"name\" failed: <message>" */
 
 /*
- * A custom filter, as in knap's `createEngine({ filters })`. `value` is the
+ * A custom filter, added next to the built-in ones. `value` is the
  * filter's input serialised to a string the same way built-in filters see it
  * (arrays and objects as JSON); `param` is the raw parameter text exactly as
- * knap passes it to filters (string arguments keep their quotes, so
+ * the engine passes it to filters (string arguments keep their quotes, so
  * `shout:"?"` gives `"?"` and `slice:1,2` gives `1,2`), or NULL when the
  * filter has none. Set (*out, *out_len) to a malloc'd buffer (the
  * library frees it; leaving *out NULL means empty) and return one of the

@@ -4,6 +4,8 @@
 //!   zmd [--ast] [--commonmark | --all | --docma] [--math] [--wikilinks] [FILE]
 //!   zmd --to html|latex|typst|json|epub|docx [FILE]
 //!   zmd canvas inspect|to-canvas|from-canvas [FILE]
+//!   zmd template render|batch|validate|help ...
+//!   zmd --version
 //!
 //! Without --to: the raw parse, GFM by default; md2html-compatible on
 //! stdin/stdout, which is how the conformance runner drives it. With --to:
@@ -16,15 +18,22 @@
 //! JSON Canvas `.canvas` file, `from-canvas` converts a `.canvas` file to a
 //! Markdown canvas.
 //!
+//! `zmd template` renders data into Markdown with the template language
+//! (docs/templates.md); `zmd template --help` lists its commands.
+//!
 //! Exit status: 0 on success, 1 on a failure, 2 on a usage error.
 
 const std = @import("std");
 const zmd = @import("zmd");
+const template_cli = @import("template_cli.zig");
+const version = @import("build_options").version;
 
 const usage =
     \\usage: zmd [--ast] [--commonmark|--all|--docma] [--math] [--wikilinks] [FILE]
     \\       zmd --to html|latex|typst|json|epub|docx [FILE]
     \\       zmd canvas inspect|to-canvas|from-canvas [FILE]
+    \\       zmd template render|batch|validate|help ...
+    \\       zmd --version
     \\
     \\Reads FILE, or stdin. Without --to, writes the raw parse as HTML (GFM by
     \\default) or, with --ast, as a tree. With --to, resolves the document
@@ -37,6 +46,13 @@ pub fn main(init: std.process.Init) !void {
     const io = init.io;
     const args = try init.minimal.args.toSlice(init.arena.allocator());
     if (args.len > 1 and std.mem.eql(u8, args[1], "canvas")) return canvasCmd(io, gpa, args[2..]);
+    if (args.len > 1 and std.mem.eql(u8, args[1], "template")) {
+        const arena = init.arena.allocator();
+        const sub = try arena.alloc([]const u8, args.len - 1);
+        for (args[1..], sub) |a, *s| s.* = a;
+        std.process.exit(template_cli.main(io, arena, sub));
+    }
+    if (args.len > 1 and (std.mem.eql(u8, args[1], "--version") or std.mem.eql(u8, args[1], "-v"))) return write(io, "zmd " ++ version ++ "\n");
 
     var opts: zmd.Options = .gfm;
     var ast = false;

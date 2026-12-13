@@ -1,10 +1,10 @@
-//! C ABI for the knap template engine (include/zmd_template.h).
+//! C ABI for the template engine (include/zmd_template.h).
 //!
 //! Same memory model as c_api.zig: allocation goes through the host's
 //! malloc/free. Results own an arena; free them with `zmd_tpl_result_free`.
 
 const std = @import("std");
-const knap = @import("knap/root.zig");
+const tmpl = @import("template/root.zig");
 
 extern fn malloc(size: usize) ?*anyopaque;
 extern fn realloc(ptr: ?*anyopaque, size: usize) ?*anyopaque;
@@ -80,15 +80,15 @@ pub const Limits = extern struct {
 pub const ResolverFn = *const fn (user: ?*anyopaque, name: [*]const u8, name_len: usize, json: *?[*]u8, len: *usize) callconv(.c) c_int;
 
 pub const Engine = struct {
-    registry: knap.filter.Registry,
-    limits: knap.limits.Overrides = .{},
+    registry: tmpl.filter.Registry,
+    limits: tmpl.limits.Overrides = .{},
     allow_regex: bool = true,
     arena: std.heap.ArenaAllocator,
 };
 
 const ResolverCtx = struct { func: ResolverFn, user: ?*anyopaque };
 
-fn resolveTrampoline(ctx: ?*anyopaque, arena: std.mem.Allocator, name: []const u8, _: *knap.Object) knap.render.ResolveResult {
+fn resolveTrampoline(ctx: ?*anyopaque, arena: std.mem.Allocator, name: []const u8, _: *tmpl.Object) tmpl.render.ResolveResult {
     const rc: *const ResolverCtx = @ptrCast(@alignCast(ctx.?));
     var json_ptr: ?[*]u8 = null;
     var json_len: usize = 0;
@@ -102,14 +102,14 @@ fn resolveTrampoline(ctx: ?*anyopaque, arena: std.mem.Allocator, name: []const u
     if (json_ptr) |p| free(p);
     const owned = copy orelse return .{ .err = "out of memory" };
     if (status != 0) return .{ .err = owned };
-    const v = knap.json.parse(arena, owned) catch return .{ .err = "resolver returned invalid JSON" };
+    const v = tmpl.json.parse(arena, owned) catch return .{ .err = "resolver returned invalid JSON" };
     return .{ .ok = v };
 }
 
 export fn zmd_tpl_engine_new() ?*Engine {
     const e = host.create(Engine) catch return null;
     e.* = .{ .registry = .empty, .arena = std.heap.ArenaAllocator.init(host) };
-    knap.filters.populate(e.arena.allocator(), &e.registry) catch {
+    tmpl.filters.populate(e.arena.allocator(), &e.registry) catch {
         e.arena.deinit();
         host.destroy(e);
         return null;
@@ -134,7 +134,7 @@ export fn zmd_tpl_engine_set_limits(engine: ?*Engine, limits: ?*const Limits) c_
         .max_depth = if (l.max_depth != 0) @floatFromInt(l.max_depth) else null,
     };
     // Reject here rather than failing every later render with a parse error.
-    if (knap.limits.resolve(new) == .invalid) return ZMD_TPL_EINVAL;
+    if (tmpl.limits.resolve(new) == .invalid) return ZMD_TPL_EINVAL;
     e.limits = new;
     return ZMD_TPL_OK;
 }
@@ -153,7 +153,7 @@ pub const ZMD_TPL_FILTER_JSON: c_int = 1;
 pub const ZMD_TPL_FILTER_ERROR: c_int = -1;
 
 /// The `ZmdTplFilterCall *` handed to callbacks is the engine's filter context.
-pub const FilterCall = knap.filter.Ctx;
+pub const FilterCall = tmpl.filter.Ctx;
 
 pub const FilterFn = *const fn (
     user: ?*anyopaque,
@@ -178,7 +178,7 @@ fn validFilterName(name: []const u8) bool {
     return true;
 }
 
-fn hostFilterTrampoline(ctx: *knap.filter.Ctx, value: []const u8, param: ?[]const u8) knap.errors.Err!knap.Value {
+fn hostFilterTrampoline(ctx: *tmpl.filter.Ctx, value: []const u8, param: ?[]const u8) tmpl.errors.Err!tmpl.Value {
     const hf: *const HostFilter = @ptrCast(@alignCast(ctx.user.?));
     var out_ptr: ?[*]u8 = null;
     var out_len: usize = 0;
@@ -199,7 +199,7 @@ fn hostFilterTrampoline(ctx: *knap.filter.Ctx, value: []const u8, param: ?[]cons
     } else "";
     switch (status) {
         ZMD_TPL_FILTER_STRING => return .{ .string = text },
-        ZMD_TPL_FILTER_JSON => return knap.json.parse(ctx.arena, text) catch |e| return switch (e) {
+        ZMD_TPL_FILTER_JSON => return tmpl.json.parse(ctx.arena, text) catch |e| return switch (e) {
             error.OutOfMemory => error.OutOfMemory,
             error.InvalidJson => ctx.fail("filter returned invalid JSON"),
         },
@@ -227,7 +227,7 @@ export fn zmd_tpl_filter_raw_value(call: ?*FilterCall, len: ?*usize) ?[*]const u
     if (len) |l| l.* = 0;
     const c = call orelse return null;
     const raw = c.raw_value orelse return null;
-    const text = (knap.json.stringify(c.arena, raw, "") catch return null) orelse return null;
+    const text = (tmpl.json.stringify(c.arena, raw, "") catch return null) orelse return null;
     if (len) |l| l.* = text.len;
     return text.ptr;
 }
@@ -236,8 +236,8 @@ export fn zmd_tpl_filter_raw_value(call: ?*FilterCall, len: ?*usize) ?[*]const u
 export fn zmd_tpl_filter_raw_arguments(call: ?*FilterCall, len: ?*usize) ?[*]const u8 {
     if (len) |l| l.* = 0;
     const c = call orelse return null;
-    const args: []const knap.Value = c.raw_arguments orelse &.{};
-    const text = (knap.json.stringify(c.arena, .{ .array = args }, "") catch return null) orelse return null;
+    const args: []const tmpl.Value = c.raw_arguments orelse &.{};
+    const text = (tmpl.json.stringify(c.arena, .{ .array = args }, "") catch return null) orelse return null;
     if (len) |l| l.* = text.len;
     return text.ptr;
 }
@@ -251,7 +251,7 @@ export fn zmd_tpl_filter_warn(call: ?*FilterCall, message: ?[*]const u8, len: us
     return ZMD_TPL_OK;
 }
 
-fn diagnostics(a: std.mem.Allocator, errs: []const knap.errors.TemplateError, warns: []const knap.errors.TemplateWarning) !struct { []Diagnostic, []Diagnostic } {
+fn diagnostics(a: std.mem.Allocator, errs: []const tmpl.errors.TemplateError, warns: []const tmpl.errors.TemplateWarning) !struct { []Diagnostic, []Diagnostic } {
     const e_out = try a.alloc(Diagnostic, errs.len);
     for (errs, e_out) |src, *d| {
         d.* = .{
@@ -279,19 +279,19 @@ fn diagnostics(a: std.mem.Allocator, errs: []const knap.errors.TemplateError, wa
     return .{ e_out, w_out };
 }
 
-fn codeName(c: knap.errors.ErrorCode) [*:0]const u8 {
+fn codeName(c: tmpl.errors.ErrorCode) [*:0]const u8 {
     return switch (c) {
         inline else => |x| @tagName(x),
     };
 }
 
-fn warnName(c: knap.errors.WarningCode) [*:0]const u8 {
+fn warnName(c: tmpl.errors.WarningCode) [*:0]const u8 {
     return switch (c) {
         inline else => |x| @tagName(x),
     };
 }
 
-fn finish(arena_ptr: *std.heap.ArenaAllocator, output: []const u8, errs: []const knap.errors.TemplateError, warns: []const knap.errors.TemplateWarning) ?*Result {
+fn finish(arena_ptr: *std.heap.ArenaAllocator, output: []const u8, errs: []const tmpl.errors.TemplateError, warns: []const tmpl.errors.TemplateWarning) ?*Result {
     const a = arena_ptr.allocator();
     const d = diagnostics(a, errs, warns) catch return null;
     const r = a.create(Result) catch return null;
@@ -333,10 +333,10 @@ export fn zmd_tpl_render(
     const rc = render: {
         // Results point into strings from the inputs, so copy them into the result arena.
         const template: []const u8 = if (tpl) |p| (a.dupe(u8, p[0..tpl_len]) catch break :render ZMD_TPL_ENOMEM) else "";
-        var variables: knap.Value = .undefined;
+        var variables: tmpl.Value = .undefined;
         if (vars_json) |p| if (vars_len > 0) {
             const json = a.dupe(u8, p[0..vars_len]) catch break :render ZMD_TPL_ENOMEM;
-            variables = knap.json.parse(a, json) catch |err| switch (err) {
+            variables = tmpl.json.parse(a, json) catch |err| switch (err) {
                 error.OutOfMemory => break :render ZMD_TPL_ENOMEM,
                 error.InvalidJson => break :render ZMD_TPL_EBADJSON,
             };
@@ -344,13 +344,13 @@ export fn zmd_tpl_render(
         };
 
         var rctx: ResolverCtx = undefined;
-        var res: ?knap.render.Resolver = null;
+        var res: ?tmpl.render.Resolver = null;
         if (resolver) |f| {
             rctx = .{ .func = f, .user = resolver_user };
             res = .{ .ctx = &rctx, .func = resolveTrampoline };
         }
 
-        const eng: knap.engine.Engine = .{ .registry = &e.registry, .limits = e.limits, .allow_regex = e.allow_regex };
+        const eng: tmpl.engine.Engine = .{ .registry = &e.registry, .limits = e.limits, .allow_regex = e.allow_regex };
         const result = eng.render(a, template, .{ .variables = variables, .resolver = res }, .{ .trim_output = trim_output != 0 }) catch break :render ZMD_TPL_ENOMEM;
         out_ptr.* = finish(arena_ptr, result.output, result.errors, result.warnings) orelse break :render ZMD_TPL_ENOMEM;
         break :render ZMD_TPL_OK;
@@ -372,7 +372,7 @@ export fn zmd_tpl_validate(engine: ?*const Engine, tpl: ?[*]const u8, tpl_len: u
     out_ptr.* = null;
     const arena_ptr = host.create(std.heap.ArenaAllocator) catch return ZMD_TPL_ENOMEM;
     arena_ptr.* = std.heap.ArenaAllocator.init(host);
-    const eng: knap.engine.Engine = .{ .registry = &e.registry, .limits = e.limits, .allow_regex = e.allow_regex };
+    const eng: tmpl.engine.Engine = .{ .registry = &e.registry, .limits = e.limits, .allow_regex = e.allow_regex };
     const ok = validate: {
         const template: []const u8 = if (tpl) |p| (arena_ptr.allocator().dupe(u8, p[0..tpl_len]) catch break :validate false) else "";
         const errs = eng.validateTemplate(arena_ptr.allocator(), template) catch break :validate false;

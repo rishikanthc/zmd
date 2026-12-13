@@ -68,7 +68,7 @@ const value_mod = @import("value.zig");
 const Value = value_mod.Value;
 
 /// One budget is shared by every branch, loop and filter of a render.
-/// Lengths are measured in bytes (see docs/knap-divergences.md).
+/// Lengths are measured in bytes (see docs/template-divergences.md).
 pub const Budget = struct {
     limits: Limits,
     operations: u64 = 0,

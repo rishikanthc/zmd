@@ -1111,7 +1111,7 @@ test {
 }
 
 /// Return a reason when a differential-test mismatch is a documented divergence
-/// (see docs/knap-divergences.md); null otherwise.
+/// (see docs/template-divergences.md); null otherwise.
 pub fn knownDivergence(template: []const u8, variables_json: []const u8, filters: []const []const u8) ?[]const u8 {
     _ = .{ template, variables_json, filters };
     return null;

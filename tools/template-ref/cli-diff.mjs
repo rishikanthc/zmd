@@ -1,14 +1,16 @@
-// Runs CLI scenarios against the TS reference CLI and the Zig `knap` binary and compares
-// stdout, stderr, exit status and written files.
-// usage: node cli-diff.mjs <zig-binary> [ref-dir]
+// Runs CLI scenarios against the TS reference CLI (knap) and `zmd template`, and compares
+// stdout, stderr, exit status and written files. The reference's output is renamed
+// first (knap -> zmd template), and --version is not compared.
+// usage: node cli-diff.mjs <zmd-binary> [ref-dir]
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, readFileSync, statSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { rebrandHelp } from './rebrand-help.mjs';
 
 const [zigArg, refArg = '/tmp/knap-ref'] = process.argv.slice(2);
 if (!zigArg) {
-	console.error('usage: node cli-diff.mjs <zig-binary> [ref-dir]');
+	console.error('usage: node cli-diff.mjs <zmd-binary> [ref-dir]');
 	process.exit(2);
 }
 // Each scenario runs in its own temp directory, so relative paths must be resolved first.
@@ -108,13 +110,22 @@ function run(cmd, args, input, cwd) {
 	return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
+// The reference's output as `zmd template` words it.
+function rename(r) {
+	const fix = t => rebrandHelp(t)
+		.replace(/^knap: /gm, 'zmd template: ')
+		.replace('requires DOM globals and the knap/html library preset; it is not available in the CLI.', 'needs a DOM and is not available in the CLI.');
+	return { ...r, stdout: fix(r.stdout), stderr: fix(r.stderr) };
+}
+
 let failures = 0;
 for (const [args, input] of cases) {
 	const a = mkdtempSync(join(tmpdir(), 'knap-ref-'));
-	const b = mkdtempSync(join(tmpdir(), 'knap-zig-'));
+	const b = mkdtempSync(join(tmpdir(), 'zmd-template-'));
 	setup(a); setup(b);
-	const ra = run(['node', refCli], args, input, a);
-	const rb = run([zigBin], args, input, b);
+	const ra = rename(run(['node', refCli], args, input, a));
+	const rb = run([zigBin, 'template'], args, input, b);
+	if (args[0] === '--version' || args[0] === '-v') ra.stdout = rb.stdout;
 	const fa = snapshot(a), fb = snapshot(b);
 	const same = ra.status === rb.status && ra.stdout === rb.stdout && ra.stderr === rb.stderr && JSON.stringify(fa) === JSON.stringify(fb);
 	if (!same) {

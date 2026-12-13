@@ -47,7 +47,7 @@ pub const entries = [_]Entry{
 };
 
 /// Return a reason when a differential-test mismatch is a documented divergence
-/// (see docs/knap-divergences.md); null otherwise.
+/// (see docs/template-divergences.md); null otherwise.
 pub fn knownDivergence(template_src: []const u8, variables_json: []const u8, filters: []const []const u8) ?[]const u8 {
     const split_chars = usesAny(filters, &.{"split"}) and std.mem.indexOf(u8, template_src, "split:") == null;
     if (usesAny(filters, &.{ "replace", "split" }) and hasAstral(variables_json) and

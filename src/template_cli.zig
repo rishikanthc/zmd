@@ -1,15 +1,15 @@
-//! `knap` command line: render, batch and validate Knap templates.
-//! Port of src/cli.ts and src/cli/*.ts from the reference.
+//! `zmd template`: render, batch and validate templates from the command line.
+//! Ported from knap's src/cli.ts and src/cli/*.ts (see src/template/LICENSE).
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
-const knap = @import("knap");
-const help_data = @import("knap/help_data.zig");
+const tmpl = @import("template");
+const help_data = @import("template/help_data.zig");
 
-const Value = knap.Value;
-const Object = knap.Object;
+const Value = tmpl.Value;
+const Object = tmpl.Object;
 
-const version = "0.6.0";
+const version = @import("build_options").version;
 
 const Failure = error{CliFailure};
 
@@ -215,7 +215,7 @@ fn stripBom(s: []const u8) []const u8 {
 }
 
 fn parseJsonText(c: *Io, text: []const u8, source: []const u8) !Value {
-    return knap.json.parse(c.arena, stripBom(text)) catch |e| switch (e) {
+    return tmpl.json.parse(c.arena, stripBom(text)) catch |e| switch (e) {
         error.OutOfMemory => return error.OutOfMemory,
         error.InvalidJson => c.fail("Invalid JSON in {s}. Expected a JSON object or array of objects containing template variables.", .{source}),
     };
@@ -231,7 +231,7 @@ fn parseData(c: *Io, text: []const u8, source: []const u8) !*Object {
 }
 
 fn mergeOverrides(c: *Io, base: *const Object, overrides: *const Object) !*Object {
-    const out = try knap.render.cloneObject(c.arena, base);
+    const out = try tmpl.render.cloneObject(c.arena, base);
     for (overrides.keys.items, overrides.vals.items) |k, v| try out.set(c.arena, k, v);
     return out;
 }
@@ -303,7 +303,7 @@ fn parseCsv(c: *Io, input: []const u8, source: []const u8) ![]*Object {
     if (rows.items.len == 0) return c.fail("{s}: CSV requires nonempty column headers.", .{source});
     const headers = rows.items[0];
     if (headers.len == 0) return c.fail("{s}: CSV requires nonempty column headers.", .{source});
-    for (headers) |h| if (knap.js.trim(h).len == 0) return c.fail("{s}: CSV requires nonempty column headers.", .{source});
+    for (headers) |h| if (tmpl.js.trim(h).len == 0) return c.fail("{s}: CSV requires nonempty column headers.", .{source});
     for (headers, 0..) |h, a| for (headers[a + 1 ..]) |g| {
         if (std.mem.eql(u8, h, g)) return c.fail("{s}: CSV column headers must be unique.", .{source});
     };
@@ -322,11 +322,11 @@ fn parseCsv(c: *Io, input: []const u8, source: []const u8) ![]*Object {
 // ---------------------------------------------------------------------------
 
 fn isStandardFilter(name: []const u8) bool {
-    for (knap.filters.order) |n| if (std.mem.eql(u8, n, name)) return true;
+    for (tmpl.filters.order) |n| if (std.mem.eql(u8, n, name)) return true;
     return false;
 }
 
-fn reportDiagnostics(c: *Io, errs: []const knap.errors.TemplateError, warns: []const knap.errors.TemplateWarning, label: []const u8) !void {
+fn reportDiagnostics(c: *Io, errs: []const tmpl.errors.TemplateError, warns: []const tmpl.errors.TemplateWarning, label: []const u8) !void {
     for (warns) |w| try c.errFmt("{s}:{d}:{d}: warning {s} ({s}): {s}\n", .{ label, w.line, w.column, @tagName(w.code), w.filter, w.message });
     for (errs) |e| {
         try c.errFmt("{s}:{d}:{d}: error {s}: {s}\n", .{ label, e.line, e.column, @tagName(e.code), e.message });
@@ -342,11 +342,11 @@ fn reportDiagnostics(c: *Io, errs: []const knap.errors.TemplateError, warns: []c
                 if (std.mem.indexOfScalar(u8, rest, '"')) |q| name = rest[0..q];
             }
             if (name != null and isStandardFilter(name.?)) {
-                try c.errFmt("  Help: knap help filter {s}\n", .{name.?});
-            } else try c.err("  Help: knap help filters\n");
+                try c.errFmt("  Help: zmd template help filter {s}\n", .{name.?});
+            } else try c.err("  Help: zmd template help filters\n");
         } else if (e.code == .PARSE_ERROR) {
             const topic: []const u8 = if (std.mem.indexOf(u8, e.message, "tag") != null or std.mem.indexOf(u8, e.message, "{%") != null) "tags" else "syntax";
-            try c.errFmt("  Help: knap help {s}\n", .{topic});
+            try c.errFmt("  Help: zmd template help {s}\n", .{topic});
         }
     }
 }
@@ -370,38 +370,37 @@ fn topicHelp(c: *Io, args: []const []const u8) ![]const u8 {
         const key = try std.fmt.allocPrint(c.arena, "filter {s}", .{args[1]});
         if (helpText(key)) |t| return t;
         if (std.mem.eql(u8, args[1], "html_to_json") or std.mem.eql(u8, args[1], "remove_html"))
-            return c.fail("Filter \"{s}\" requires DOM globals and the knap/html library preset; it is not available in the CLI. Run knap help filters for available filters.", .{args[1]});
-        return c.fail("Unknown filter \"{s}\". Run knap help filters for available filters.", .{args[1]});
+            return c.fail("Filter \"{s}\" needs a DOM and is not available in the CLI. Run zmd template help filters for available filters.", .{args[1]});
+        return c.fail("Unknown filter \"{s}\". Run zmd template help filters for available filters.", .{args[1]});
     }
     if (std.mem.eql(u8, topic, "tag") and args.len == 2) {
         const key = try std.fmt.allocPrint(c.arena, "tag {s}", .{args[1]});
         if (helpText(key)) |t| return t;
-        return c.fail("Unknown tag \"{s}\". Run knap help tags for available tags.", .{args[1]});
+        return c.fail("Unknown tag \"{s}\". Run zmd template help tags for available tags.", .{args[1]});
     }
-    return c.fail("Expected knap help syntax, filters, tags, filter <name>, or tag <name>.", .{});
+    return c.fail("Expected zmd template help syntax, filters, tags, filter <name>, or tag <name>.", .{});
 }
 
 // ---------------------------------------------------------------------------
 // Entry
 // ---------------------------------------------------------------------------
 
-pub fn main(init: std.process.Init) !void {
-    const arena = init.arena.allocator();
-    var c: Io = .{ .io = init.io, .arena = arena };
-    const argv = try init.minimal.args.toSlice(arena);
-
+/// Runs `zmd template ARGS...`. `argv[0]` is the subcommand name ("template").
+/// Returns the process exit code.
+pub fn main(io: std.Io, arena: Allocator, argv: []const []const u8) u8 {
+    var c: Io = .{ .io = io, .arena = arena };
     run(&c, argv) catch |e| switch (e) {
         error.CliFailure => {
-            c.err(std.fmt.allocPrint(arena, "knap: {s}\n", .{c.fail_message}) catch "knap: error\n") catch {};
+            c.err(std.fmt.allocPrint(arena, "zmd template: {s}\n", .{c.fail_message}) catch "zmd template: error\n") catch {};
             c.exit_code = 1;
         },
         else => {
-            c.err(std.fmt.allocPrint(arena, "knap: {s}\n", .{@errorName(e)}) catch "knap: error\n") catch {};
+            c.err(std.fmt.allocPrint(arena, "zmd template: {s}\n", .{@errorName(e)}) catch "zmd template: error\n") catch {};
             c.exit_code = 1;
         },
     };
     c.flushStdout();
-    std.process.exit(c.exit_code);
+    return c.exit_code;
 }
 
 fn run(c: *Io, argv: []const []const u8) !void {
@@ -419,15 +418,15 @@ fn run(c: *Io, argv: []const []const u8) !void {
     if (p.has("help") or argv.len == 1) {
         return c.out(helpText(if (is.eq(first, "validate")) "validate" else "").?);
     }
-    if (p.has("version")) return c.out(version ++ "\n");
+    if (p.has("version")) return c.out("zmd " ++ version ++ "\n");
     if (is.eq(first, "help")) {
-        if (p.count() > 0) return c.fail("The help command does not accept rendering options. Run knap help for usage.", .{});
+        if (p.count() > 0) return c.fail("The help command does not accept rendering options. Run zmd template help for usage.", .{});
         return c.out(try topicHelp(c, p.positionals.items[1..]));
     }
     const validate = is.eq(first, "validate");
     const batch = is.eq(first, "batch");
     if (!is.eq(first, "render") and !batch and !validate) {
-        return c.fail("Expected \"render\", \"batch\", \"validate\", or \"help\". Run knap --help for usage.", .{});
+        return c.fail("Expected \"render\", \"batch\", \"validate\", or \"help\". Run zmd template --help for usage.", .{});
     }
     if (p.positionals.items.len > 2) return c.fail("Expected only one template file.", .{});
 
@@ -440,7 +439,7 @@ fn run(c: *Io, argv: []const []const u8) !void {
     }
     if (validate) {
         for (p.seen.items) |o| if (!std.mem.eql(u8, o.name, "template")) {
-            return c.fail("Option --{s} is not supported by validate. Run knap validate --help for usage.", .{o.name});
+            return c.fail("Option --{s} is not supported by validate. Run zmd template validate --help for usage.", .{o.name});
         };
     }
     const format = p.get("format");
@@ -472,10 +471,10 @@ fn run(c: *Io, argv: []const []const u8) !void {
 
     const template: []const u8 = if (p.get("template")) |t| t else if (template_from_stdin) try c.readStdin() else try c.readFile(source.?);
 
-    const registry = try arena.create(knap.filter.Registry);
+    const registry = try arena.create(tmpl.filter.Registry);
     registry.* = .empty;
-    try knap.filters.populate(arena, registry);
-    const engine: knap.engine.Engine = .{ .registry = registry };
+    try tmpl.filters.populate(arena, registry);
+    const engine: tmpl.engine.Engine = .{ .registry = registry };
     const label: []const u8 = if (template_from_stdin) "<stdin>" else source orelse "<template>";
 
     if (validate) {
@@ -515,7 +514,7 @@ fn run(c: *Io, argv: []const []const u8) !void {
 
 fn jsonQuote(arena: Allocator, s: []const u8) ![]const u8 {
     var out: std.ArrayList(u8) = .empty;
-    try knap.json.writeString(arena, &out, s);
+    try tmpl.json.writeString(arena, &out, s);
     return out.items;
 }
 
@@ -655,8 +654,8 @@ fn validateFilename(c: *Io, filename: []const u8, label: []const u8, intentional
     const source_advice = "Rename the source file or provide a --filename template.";
     const q = try jsonQuote(c.arena, filename);
     if (filename.len > 0) {
-        const d = knap.js.decodeAt(filename, 0);
-        if (knap.js.isJsSpace(d.cp)) {
+        const d = tmpl.js.decodeAt(filename, 0);
+        if (tmpl.js.isJsSpace(d.cp)) {
             const advice = if (from_template) "Apply the trim or safe_name filter to data values." else source_advice;
             return c.fail("{s}: Invalid output filename {s}: leading whitespace is not allowed. {s}", .{ label, q, advice });
         }
@@ -667,8 +666,8 @@ fn validateFilename(c: *Io, filename: []const u8, label: []const u8, intentional
     var only_filler = true;
     var i: usize = 0;
     while (i < basename.len) {
-        const d = knap.js.decodeAt(basename, i);
-        if (!(knap.js.isJsSpace(d.cp) or d.cp == '.' or d.cp == '_' or d.cp == '-')) {
+        const d = tmpl.js.decodeAt(basename, i);
+        if (!(tmpl.js.isJsSpace(d.cp) or d.cp == '.' or d.cp == '_' or d.cp == '-')) {
             only_filler = false;
             break;
         }
@@ -724,7 +723,7 @@ fn validateOutputDirectory(c: *Io, output_dir: []const u8) !void {
     }
 }
 
-fn renderBatch(c: *Io, p: Parsed, engine: knap.engine.Engine, overrides: *const Object, template: []const u8, label: []const u8) !void {
+fn renderBatch(c: *Io, p: Parsed, engine: tmpl.engine.Engine, overrides: *const Object, template: []const u8, label: []const u8) !void {
     const arena = c.arena;
     const records = try readRecords(c, p, p.get("format"));
     if (records.len == 0) return c.fail("No records found in batch input.", .{});

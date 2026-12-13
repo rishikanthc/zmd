@@ -15,7 +15,7 @@ const zmd = @import("root.zig");
 
 comptime {
     // Exports the zmd_tpl_* template engine API from the same library.
-    if (@import("build_options").templates) _ = @import("knap_c_api.zig");
+    if (@import("build_options").templates) _ = @import("template_c_api.zig");
 }
 
 extern fn malloc(size: usize) ?*anyopaque;

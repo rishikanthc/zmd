@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the TypeScript reference (knap) in a scratch copy and add corpus recording.
-# usage: KNAP_SRC=path/to/knap tools/knap-ref/setup.sh [scratch-dir]   (default /tmp/knap-ref)
+# usage: KNAP_SRC=path/to/knap tools/template-ref/setup.sh [scratch-dir]   (default /tmp/knap-ref)
 #   KNAP_SRC is a checkout of https://github.com/obsidianmd/knap (the goldens were
 #   recorded from 0.6.0). It is copied, never modified.
 set -euo pipefail

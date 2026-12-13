@@ -44,7 +44,7 @@ public enum TemplateEngineError: Error {
 public struct TemplateFilterCall {
     /// The input, serialised the way built-in filters see it (arrays and objects as JSON).
     public let value: String
-    /// The raw parameter text as knap passes it (string arguments keep their quotes),
+    /// The raw parameter text as the engine passes it (string arguments keep their quotes),
     /// or `nil` when the filter has no parameter.
     public let param: String?
     fileprivate let handle: OpaquePointer
@@ -74,7 +74,7 @@ public struct TemplateFilterCall {
 /// typed result; `nil` gives an empty string. Throwing reports a `FILTER_ERROR`.
 public typealias TemplateFilter = @Sendable (TemplateFilterCall) throws -> Any?
 
-/// The knap template language: `{{ variable | filter }}`, `{% if %}`, `{% for %}`.
+/// zmd's template language: `{{ variable | filter }}`, `{% if %}`, `{% for %}`.
 ///
 /// Template problems are reported in `TemplateResult`; they are not thrown.
 /// An engine can render from several threads once it is configured.

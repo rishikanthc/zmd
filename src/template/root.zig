@@ -1,6 +1,6 @@
-//! knap — a simple template language that turns data into Markdown.
-//! Zig port of the TypeScript reference (https://github.com/obsidianmd/knap).
-//! knap is MIT-licensed, Copyright (c) 2026 Obsidian; see src/knap/LICENSE.
+//! zmd's template language: turns data into Markdown with variables, filters and logic.
+//! A Zig port of knap (https://github.com/obsidianmd/knap), the TypeScript reference.
+//! knap is MIT-licensed, Copyright (c) 2026 Obsidian; see src/template/LICENSE.
 
 pub const js = @import("js.zig");
 pub const value = @import("value.zig");
