@@ -21,10 +21,13 @@ pub fn build(b: *std.Build) void {
     // headers at build time. -Dtemplates=false builds the Markdown-only library.
     const with_templates = b.option(bool, "templates", "Include the knap template engine C API (default: true)") orelse true;
     const ios_sysroot = b.option([]const u8, "ios-sysroot", "iOS SDK path for the iOS slices' libc headers (default: Zig's bundled Darwin headers)");
+    // On non-Apple targets Zig adds no libc headers unless asked, so request them
+    // for PCRE2. A static archive never bundles libc, so this only adds headers.
     const lib_mod = b.createModule(.{
         .root_source_file = b.path("src/c_api.zig"),
         .target = target,
         .optimize = optimize,
+        .link_libc = with_templates and !target.result.os.tag.isDarwin(),
     });
     lib_mod.addOptions("build_options", templateOptions(b, with_templates));
     if (with_templates) addPcre2(b, lib_mod);
