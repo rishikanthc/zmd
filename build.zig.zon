@@ -1,6 +1,6 @@
 .{
     .name = .zmd,
-    .version = "0.2.0",
+    .version = "0.3.0",
     .fingerprint = 0x3cab843f619bf791,
     .minimum_zig_version = "0.17.0-dev.2264+230c63650",
     .dependencies = .{
