@@ -1,0 +1,59 @@
+name: release
+
+# Builds zmd for macOS and Linux and attaches the archives to the GitHub release.
+# Runs when a v* tag is pushed; run it by hand to (re)build an existing tag.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build, e.g. v0.3.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Build archives
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          # One Ubuntu runner cross-compiles every target. Linux builds are static (musl).
+          for target in aarch64-macos x86_64-macos aarch64-linux-musl x86_64-linux-musl; do
+            name="zmd-${TAG}-${target%-musl}"
+            zig build -Dtarget="$target" -Doptimize=ReleaseFast -Dcpu=baseline -Dstrip=true --prefix "out/$name"
+            cp LICENSE NOTICE README.md "out/$name/"
+            tar -C out -czf "dist/$name.tar.gz" "$name"
+          done
+          (cd dist && sha256sum *.tar.gz > sha256sums.txt)
+          cat dist/sha256sums.txt
+
+      - name: Smoke test the Linux x86_64 build
+        run: |
+          set -euo pipefail
+          bin="out/zmd-${TAG}-x86_64-linux/bin/zmd"
+          test "$(printf '# Hi *there*' | "$bin")" = "<h1>Hi <em>there</em></h1>"
+          test "$("$bin" template render -t '{{ x | upper }}' --set x=ok)" = "OK"
+          "$bin" --version
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag
+          gh release upload "$TAG" dist/* --clobber
