@@ -12,10 +12,12 @@ pub fn build(b: *std.Build) void {
     addPcre2(b, template_mod);
 
     // The `zmd` command line, including `zmd template`.
+    const strip = b.option(bool, "strip", "Strip debug info from the zmd executable (release archives use this)");
     const cli_mod = b.createModule(.{
         .root_source_file = b.path("src/cli.zig"),
         .target = target,
         .optimize = optimize,
+        .strip = strip,
         .link_libc = true,
         .imports = &.{
             .{ .name = "zmd", .module = zmd_mod },
