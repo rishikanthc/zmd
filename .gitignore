@@ -1,0 +1,12 @@
+zig-out/
+.zig-cache/
+zig-pkg/
+bench/corpus/
+dist/
+swift/.build/
+fuzz-crash*.md
+.build/
+.DS_Store
+temp-reference/
+.claude/
+.serena/
