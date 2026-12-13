@@ -1,0 +1,27 @@
+"" 0
+" " 0
+"0x1F" 31
+"0b101" 5
+"0o17" 15
+"-0x1" NaN
+"1e3" 1000
+"1e" NaN
+"+.5" 0.5
+"5." 5
+"1_0" NaN
+"Infinity" Infinity
+"-Infinity" -Infinity
+"infinity" NaN
+"1,5" NaN
+"  12  " 12
+" 12 " 12
+"0x" NaN
+"1e+" NaN
+"0.0000001" 1e-7
+"1e-7" 1e-7
+"00012" 12
+"-" NaN
+"+" NaN
+"abc" NaN
+"1 2" NaN
+"١٢" NaN
