@@ -1,0 +1,14 @@
+.{
+    .name = .zmd,
+    .version = "0.2.0",
+    .fingerprint = 0x3cab843f619bf791,
+    .minimum_zig_version = "0.17.0-dev.2264+230c63650",
+    .dependencies = .{
+        .md4c = .{
+            .url = "https://github.com/mity/md4c/archive/refs/tags/release-0.5.2.tar.gz",
+            .hash = "N-V-__8AABchEAAlECji-MmwhoTDo_4aoyB1HkgVStV-vfho",
+            .lazy = true,
+        },
+    },
+    .paths = .{ "build.zig", "build.zig.zon", "src", "include", "third_party", "LICENSE", "NOTICE", "README.md" },
+}
