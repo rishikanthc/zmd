@@ -9,10 +9,10 @@ This product includes third-party work under the following licenses:
   exception. Copyright (c) 1997-2024 University of Cambridge and others.
   See third_party/pcre2/LICENCE.
 
-- src/knap/ is a port of knap (https://github.com/obsidianmd/knap), and
-  tests/knap/ holds its portable fixtures and golden outputs recorded from it.
+- src/template/ is a port of knap (https://github.com/obsidianmd/knap), and
+  tests/template/ holds its portable fixtures and golden outputs recorded from it.
   MIT License, Copyright (c) 2026 Obsidian. The full license text is in
-  src/knap/LICENSE (and tests/knap/LICENSE).
+  src/template/LICENSE (and tests/template/LICENSE).
 
 - src/syntax/entities.zig is generated from md4c's entity table, and
   bench/normalize.py is vendored from md4c (https://github.com/mity/md4c).

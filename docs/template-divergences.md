@@ -1,6 +1,6 @@
 # Intentional divergences from knap (TypeScript)
 
-The port targets knap's *language behaviour* (the portable fixtures in `tests/knap/render.json`
+The port targets knap's *language behaviour* (the portable fixtures in `tests/template/render.json`
 and the recorded corpus), not JavaScript engine quirks. Each entry says what differs and why.
 
 | Area | knap (JS) | zmd (Zig) | Why |

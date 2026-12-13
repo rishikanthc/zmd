@@ -22,8 +22,8 @@ and DOCX. Bindings for C and Swift are included.
   cross-references and citations).
 - Markdown canvases: a JSON Canvas 1.0 layout stored in a Markdown file's
   frontmatter ([docs/canvas.md](docs/canvas.md)).
-- A template language, a port of [knap](https://github.com/obsidianmd/knap)
-  ([docs/knap.md](docs/knap.md)).
+- A template language for turning data into Markdown, `zmd template`, ported
+  from [knap](https://github.com/obsidianmd/knap) ([docs/templates.md](docs/templates.md)).
 
 ## Install
 
@@ -33,16 +33,16 @@ With Homebrew (macOS and Linux):
 brew install rishikanthc/tap/zmd
 ```
 
-This installs the `zmd` and `knap` command line tools, `libzmd.a` and the C
-headers. To build from source instead, see below.
+This installs the `zmd` command line tool, `libzmd.a` and the C headers. To
+build from source instead, see below.
 
 ## Building
 
 Requires Zig 0.17-dev (tested with `0.17.0-dev.2264+230c63650`).
 
 ```sh
-zig build                    # zig-out/lib/libzmd.a, zig-out/include/, zig-out/bin/{zmd,knap}
-zig build test               # Zig unit tests, C API tests, knap tests
+zig build                    # zig-out/lib/libzmd.a, zig-out/include/, zig-out/bin/zmd
+zig build test               # Zig unit tests, C API tests, template tests
 zig build --help             # all steps (fuzzers, benchmarks, Apple slices, wasm)
 ```
 
@@ -57,6 +57,7 @@ zmd --ast note.md                 # the node tree
 zmd --to latex paper.md > paper.tex
 zmd --to docx report.md > report.docx   # html, latex, typst, json, epub, docx
 zmd canvas to-canvas board.md > board.canvas
+zmd template render note.tpl.md --data post.json   # templates: docs/templates.md
 ```
 
 Input is FILE or stdin. Without `--to` the output is the raw parse as HTML;
@@ -237,7 +238,7 @@ and a 5,000-deep nested list in 0.14 s.
 
 ## Testing
 
-- `zig build test`: unit tests, C API tests, and the knap parity suite
+- `zig build test`: unit tests, C API tests, and the template parity suite
   against goldens recorded from the TypeScript reference.
 - `zig build fuzz`, `fuzz-edit` and `fuzz-canvas` build fuzzers (ReleaseSafe).
   The edit fuzzer compares every incremental edit with a full parse; Debug
@@ -266,10 +267,10 @@ src/            Zig sources; root.zig is the public API
   doc/          resolved documents: numbering, notes, citations, tables
   exporters/    html latex typst json epub docx, syntax highlighting
   canvas/       Markdown canvases
-  knap/         template engine
+  template/     template engine
 include/        C headers
 Sources/Zmd/    Swift wrapper
-tests/          C and Swift tests, knap fixtures and goldens
+tests/          C and Swift tests, template fixtures and goldens
 bench/          benchmarks, fuzzers, conformance runner
 Examples/       Swift demo, canvas wasm shim
 docs/           format specs and design notes
