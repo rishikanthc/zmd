@@ -25,6 +25,17 @@ and DOCX. Bindings for C and Swift are included.
 - A template language, a port of [knap](https://github.com/obsidianmd/knap)
   ([docs/knap.md](docs/knap.md)).
 
+## Install
+
+With Homebrew (macOS and Linux):
+
+```sh
+brew install rishikanthc/tap/zmd
+```
+
+This installs the `zmd` and `knap` command line tools, `libzmd.a` and the C
+headers. To build from source instead, see below.
+
 ## Building
 
 Requires Zig 0.17-dev (tested with `0.17.0-dev.2264+230c63650`).
