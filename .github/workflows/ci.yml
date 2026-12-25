@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Test parser, C APIs, and template engine
+        run: zig build test --summary all
+
+      - name: Test Markdown-only library
+        run: zig build test -Dtemplates=false --summary all
+
+      - name: Build release CLI and library
+        run: zig build -Doptimize=ReleaseFast -Dcpu=baseline -Dstrip=true --summary all
+
+      - name: Smoke test release CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(printf '# Hi *there*' | zig-out/bin/zmd)" = "<h1>Hi <em>there</em></h1>"
+          test "$(zig-out/bin/zmd template render -t '{{ x | upper }}' --set x=ok)" = "OK"
+          zig-out/bin/zmd --version
+
+      - name: Build incremental edit fuzzer
+        run: zig build fuzz-edit --summary all
+
+      - name: Check incremental edits against full parsing
+        run: zig-out/bin/zmd-fuzz-edit 10 1 README.md
+
+      - name: Preserve edit fuzzer failure inputs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-edit-failures-${{ matrix.os }}
+          path: |
+            fuzz-edit-*.md
+            fuzz-edit-*.ins
+          if-no-files-found: ignore

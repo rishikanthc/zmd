@@ -238,6 +238,12 @@ and a 5,000-deep nested list in 0.14 s.
 
 ## Testing
 
+GitHub Actions runs the unit, C API, and template suites on Linux and macOS
+for every pull request and push to `main`. CI also tests the Markdown-only
+library (`-Dtemplates=false`), smoke-tests the release CLI, and runs a short
+incremental edit fuzz check against full parsing. The workflow uses Zig 0.17.1,
+matching the release builds.
+
 - `zig build test`: unit tests, C API tests, and the template parity suite
   against goldens recorded from the TypeScript reference.
 - `zig build fuzz`, `fuzz-edit` and `fuzz-canvas` build fuzzers (ReleaseSafe).
