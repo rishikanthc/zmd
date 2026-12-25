@@ -29,7 +29,7 @@ The layers can be used independently. A text editor does not need to use the exp
 
 [mdpad](https://mdpad.ink/) is a working application demonstrating live editing, live preview, formatting, and incremental parsing. It is the editing showcase; it does not demonstrate export.
 
-This documentation is the export showcase. The article you are reading is Markdown rendered by zmd. Open **Export this page** above to download that same source as HTML, DOCX, EPUB, LaTeX, Typst, or JSON. The website navigation is added separately and stays out of those exports.
+This documentation is the export showcase. The article you are reading is Markdown rendered by zmd. Use the links at the end of this page to download that same source as HTML, DOCX, EPUB, LaTeX, Typst, or JSON. The website navigation is added separately and stays out of those exports.
 
 ::: note
 This note is rendered by a custom HTML container hook. Its content is ordinary Markdown; the documentation renderer supplies the presentation. [See how it works](https://rishikanthc.com/apps/zmd/customization.html).

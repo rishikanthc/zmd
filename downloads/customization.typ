@@ -50,7 +50,7 @@ The documentation renderer registers a handler for the container name #raw("note
 
 #zmd-code("zig", "fn note(_: ?*anyopaque, w: *html.Writer, i: u32) anyerror!void {\n    try w.raw(\"<aside class=\\\"doc-note\\\" aria-label=\\\"Note\\\">\");\n    try w.blocks(i);\n    try w.raw(\"</aside>\\n\");\n}\n\nconst extension: html.Extension = .{\n    .containers = &.{.{ .name = \"note\", .render = note }},\n};\nconst output = try html.render(arena, &doc, .{\n    .extensions = &.{extension},\n    .highlight = true,\n});")
 
-The shipped renderer also adds the small “NOTE” label. #link("https://github.com/rishikanthc/zmd/blob/main/docs/site/render.zig")[Read the complete renderer]; to see the working implementation compiled for every documentation build.
+The shipped renderer also adds the small “Note” label. #link("https://github.com/rishikanthc/zmd/blob/main/docs/site/render.zig")[Read the complete renderer]; to see the working implementation compiled for every documentation build.
 
 The download exports intentionally use the default exporters. Compare this styled note with the standalone HTML download to see the difference between shared content and a custom rendering layer.
 
