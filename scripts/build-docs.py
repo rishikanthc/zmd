@@ -42,7 +42,6 @@ def main():
     (out / 'downloads').mkdir(exist_ok=True)
     shutil.copytree(SITE / 'assets', out / 'assets', dirs_exist_ok=True)
     version = re.search(r'\.version = "([^"]+)"', (ROOT / 'build.zig.zon').read_text())[1]
-    search = []
     for position, (slug, label, group, source) in enumerate(PAGES):
         md = source.read_text()
         fragment = run(ROOT / 'zig-out/bin/zmd-docs-render', source).decode()
@@ -52,7 +51,6 @@ def main():
                 fragment = fragment.replace(f'href="{target}"', f'href="https://github.com/rishikanthc/zmd/blob/main/{target}"')
         title_match = re.search(r'<h1[^>]*>(.*?)</h1>', fragment, re.S)
         title = text(title_match[1]) if title_match else label
-        toc = []
         used = set()
         def heading(match):
             level, attrs, body = match.groups()
@@ -66,7 +64,6 @@ def main():
             used.add(anchor)
             if not existing:
                 attrs += f' id="{anchor}"'
-            toc.append((level, anchor, text(body)))
             return f'<h{level}{attrs}>{body}<a class="heading-anchor" href="#{anchor}" aria-label="Link to {html.escape(text(body), quote=True)}">#</a></h{level}>'
         fragment = re.sub(r'<h([23])([^>]*)>(.*?)</h\1>', heading, fragment, flags=re.S)
         # Resolve relative documentation links for portable downloaded documents.
@@ -84,16 +81,13 @@ def main():
         finally:
             temporary.unlink()
         navigation = ''
-        last_group = None
-        for other, name, category, _ in PAGES:
-            if category != last_group:
-                navigation += f'<p class="nav-label">{category}</p>'
-                last_group = category
+        short_labels = ['Introduction', 'Getting started', 'Parsing', 'Exports', 'Customization']
+        for (other, name, _, _), short in zip(PAGES[:5], short_labels):
             active = ' aria-current="page"' if other == slug else ''
-            navigation += f'<a href="{other}.html"{active}>{html.escape(name)}</a>'
-        download_links = ''.join(f'<a download href="downloads/{slug}.{ext}"><span>{name}</span><span class="file-ext">.{ext}</span></a>' for _, ext, name in FORMATS)
-        download_links += f'<a download href="downloads/{slug}.md"><span>Markdown source</span><span class="file-ext">.md</span></a>'
-        toc_links = ''.join(f'<a class="toc-level-{level}" href="#{anchor}">{html.escape(name)}</a>' for level, anchor, name in toc if level == '2')
+            navigation += f'<a href="{other}.html"{active}>{short}</a>'
+        references = ''.join(f'<a href="{other}.html">{html.escape(name)}</a>' for other, name, _, _ in PAGES[5:])
+        download_links = ''.join(f'<a download href="downloads/{slug}.{ext}">{name}</a>' for _, ext, name in FORMATS)
+        download_links += f'<a download href="downloads/{slug}.md">Markdown</a>'
         previous = PAGES[position - 1] if position else None
         following = PAGES[position + 1] if position + 1 < len(PAGES) else None
         pager = ''.join(f'<a class="{direction.lower()}" href="{p[0]}.html"><span>{direction}</span>{html.escape(p[1])}</a>' for direction, p in [('Previous', previous), ('Next', following)] if p)
@@ -102,16 +96,17 @@ def main():
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)} · zmd</title><meta name="description" content="zmd documentation: {html.escape(title, quote=True)}. An incremental Markdown engine with customizable multi-format exports.">
 <meta name="generator" content="zmd {version}"><link rel="canonical" href="{args.url}{'' if slug == 'index' else slug + '.html'}">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/docs.css"><script defer src="assets/docs.js"></script>
-</head><body><a class="skip" href="#content">Skip to content</a>
-<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">z</span>zmd<span class="brand-divider">/</span><span class="brand-description">Documentation</span></a><nav aria-label="External links"><a href="https://mdpad.ink/">Try mdpad</a><a href="https://github.com/rishikanthc/zmd">GitHub</a></nav><button class="mobile-menu" aria-expanded="false" aria-controls="sidebar">Menu</button></header>
-<div class="layout"><aside class="sidebar" id="sidebar"><label class="search-label" for="doc-search">Find in the docs</label><div class="search-box"><span aria-hidden="true">⌕</span><input id="doc-search" type="search" placeholder="Search documentation" autocomplete="off"><kbd>/</kbd></div><div id="search-results" hidden aria-live="polite"></div><nav aria-label="Documentation">{navigation}</nav><div class="sidebar-bottom"><span class="version">v{version}</span><span>Apache-2.0</span><a href="https://rishikanthc.com/">A project by Rishikanth</a></div></aside>
-<main id="content"><div class="article-meta"><span>{group}</span><div class="article-tools"><a href="{source_url}">View source</a><details class="export-menu"><summary>Export this page <span aria-hidden="true">⌄</span></summary><div class="export-panel"><p>Same Markdown. Different formats.</p>{download_links}</div></details></div></div><article>{fragment}</article><div class="page-end"><span>Rendered with zmd</span><a href="https://github.com/rishikanthc/zmd/issues">Suggest an improvement</a></div><nav class="pager" aria-label="Adjacent pages">{pager}</nav><footer><span>zmd · Markdown, understood.</span><a href="https://rishikanthc.com/">rishikanthc.com</a></footer></main>
-<aside class="toc"><p class="nav-label">On this page</p><nav aria-label="On this page">{toc_links}</nav><div class="built-with"><span class="mini-mark">z</span><p>This page is Markdown,<br>rendered by zmd.</p><a href="exports.html">Explore the exporters</a></div></aside></div>
-</body></html>'''
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="assets/fonts/InclusiveSans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/docs.css"><script defer src="assets/docs.js"></script>
+</head><body><a class="skip" href="#content">Skip to content</a><div class="page">
+<header class="masthead"><a class="wordmark" href="index.html">zmd</a><nav aria-label="Project links"><a href="https://github.com/rishikanthc/zmd">GitHub</a><a href="https://mdpad.ink/">mdpad</a></nav></header>
+<nav class="chapters" aria-label="Documentation">{navigation}</nav>
+<main id="content"><article>{fragment}</article>
+<section class="downloads" aria-labelledby="download-heading"><h2 id="download-heading">Read this page in another format</h2><p>{download_links}</p><p class="source-note">Generated by zmd from the same content. <a href="{source_url}">View source</a>.</p></section>
+<nav class="pager" aria-label="Adjacent pages">{pager}</nav></main>
+<footer><nav aria-label="Reference">{references}</nav><p>zmd {version} · Apache-2.0 · By <a href="https://rishikanthc.com/">Rishikanth Chandrasekaran</a></p><p>Written in Markdown. Rendered with zmd.</p></footer>
+</div></body></html>'''
         (out / f'{slug}.html').write_text(page)
-        search.append({'title': label, 'url': f'{slug}.html', 'text': text(fragment)})
-    (out / 'search.json').write_text(json.dumps(search))
     revision = run('git', 'rev-parse', 'HEAD').decode().strip()
     (out / 'build-info.json').write_text(json.dumps({'commit': revision, 'version': version}) + '\n')
     (out / '.nojekyll').touch()

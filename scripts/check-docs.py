@@ -61,5 +61,4 @@ for path in (root / 'downloads').iterdir():
                     ET.fromstring(archive.read(name))
 assert '<aside class="doc-note"' in (root / 'customization.html').read_text(), 'Custom HTML hook not used'
 assert '<aside class="doc-note"' not in (root / 'downloads/customization.html').read_text(), 'Default export unexpectedly customized'
-assert 'zmd' in json.loads((root / 'search.json').read_text())[0]['text']
-print(f'Validated {len(pages)} pages, internal links, custom hook, search index, and export structures.')
+print(f'Validated {len(pages)} pages, internal links, custom hook, and export structures.')

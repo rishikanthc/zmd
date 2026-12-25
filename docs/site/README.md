@@ -46,3 +46,12 @@ The personal-site CI checks hourly for a newer docs bundle and deploys if one
 exists. Pushes and manual runs also include the latest bundle. To publish a docs
 change immediately, wait for the zmd Documentation workflow, then dispatch the
 personal site's deployment workflow. No DNS changes are needed.
+
+## Typography
+
+The reading layout follows mdpad's sans mode: self-hosted Inclusive Sans at
+17px with 1.7 line spacing and a 38em measure, plus Geist Mono for code. The
+paper and ink colors come from mdpad's Flexoki-based palette. Font OFL files
+and the Flexoki MIT license are included under `assets/`. Navigation and
+exports are ordinary text links; there are no persistent side panels or
+application controls around the article.

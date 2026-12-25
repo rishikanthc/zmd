@@ -34,7 +34,7 @@ const output = try html.render(arena, &doc, .{
 });
 ```
 
-The shipped renderer also adds the small “NOTE” label. [Read the complete renderer](https://github.com/rishikanthc/zmd/blob/main/docs/site/render.zig) to see the working implementation compiled for every documentation build.
+The shipped renderer also adds the small “Note” label. [Read the complete renderer](https://github.com/rishikanthc/zmd/blob/main/docs/site/render.zig) to see the working implementation compiled for every documentation build.
 
 The download exports intentionally use the default exporters. Compare this styled note with the standalone HTML download to see the difference between shared content and a custom rendering layer.
 

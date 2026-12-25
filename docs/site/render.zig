@@ -4,7 +4,7 @@ const zmd = @import("zmd");
 const html = zmd.exporters.html;
 
 fn note(_: ?*anyopaque, w: *html.Writer, i: u32) anyerror!void {
-    try w.raw("<aside class=\"doc-note\" aria-label=\"Note\"><span class=\"note-label\">NOTE</span>");
+    try w.raw("<aside class=\"doc-note\" aria-label=\"Note\"><span class=\"note-label\">Note</span>");
     try w.blocks(i);
     try w.raw("</aside>\n");
 }
