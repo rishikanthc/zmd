@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customizing exports</title>
+</head>
+<body>
+<header class="title-block">
+<h1 class="title">Customizing exports</h1>
+<p class="author">Rishikanth Chandrasekaran</p>
+</header>
+<main>
+<p>Keep Markdown as the source of truth while giving each output an appropriate presentation. zmd exporters expose hooks for named containers, blocks, inline nodes, and the document frame.</p>
+<section id="s1">
+<h2><span class="secno">01</span> A real example from this site</h2>
+<p>The note below is not hardcoded into the page template. It starts as a named container in Markdown:</p>
+<pre><code class="language-markdown">::: note
+One source, with a presentation chosen by the exporter.
+:::
+</code></pre>
+<div class="note">
+<p>One source, with a presentation chosen by the exporter.</p>
+</div>
+<p>The documentation renderer registers a handler for the container name <code>note</code>:</p>
+<pre><code class="language-zig">fn note(_: ?*anyopaque, w: *html.Writer, i: u32) anyerror!void {
+    try w.raw(&quot;&lt;aside class=\&quot;doc-note\&quot; aria-label=\&quot;Note\&quot;&gt;&quot;);
+    try w.blocks(i);
+    try w.raw(&quot;&lt;/aside&gt;\n&quot;);
+}
+
+const extension: html.Extension = .{
+    .containers = &amp;.{.{ .name = &quot;note&quot;, .render = note }},
+};
+const output = try html.render(arena, &amp;doc, .{
+    .extensions = &amp;.{extension},
+    .highlight = true,
+});
+</code></pre>
+<p>The shipped renderer also adds the small “NOTE” label. <a href="https://github.com/rishikanthc/zmd/blob/main/docs/site/render.zig">Read the complete renderer</a> to see the working implementation compiled for every documentation build.</p>
+<p>The download exports intentionally use the default exporters. Compare this styled note with the standalone HTML download to see the difference between shared content and a custom rendering layer.</p>
+</section>
+<section id="s2">
+<h2><span class="secno">02</span> Choose a hook</h2>
+<table>
+<thead>
+<tr><th>Hook</th><th>Typical use</th></tr>
+</thead>
+<tbody>
+<tr><td>Named container</td><td>Render a <code>::: note</code>, card, or domain-specific block</td></tr>
+<tr><td>Block</td><td>Replace or wrap a heading, code block, or other block</td></tr>
+<tr><td>Inline</td><td>Customize an inline construct</td></tr>
+<tr><td>Document</td><td>Supply a document frame or preamble</td></tr>
+</tbody>
+</table>
+<p>Extensions run in order. The first handler that accepts a node wins. Block and inline hooks return <code>true</code> when handled and <code>false</code> to let the default rendering proceed.</p>
+</section>
+<section id="s3">
+<h2><span class="secno">03</span> Wrap the default safely</h2>
+<p>Call <code>w.defaultBlock(i)</code> to reuse the default renderer for the current node. Call <code>w.blocks(i)</code> to render its children through the extension machinery.</p>
+<p>Do not call <code>w.block(i)</code> from the handler for that same node: it re-enters the hook and can recurse indefinitely.</p>
+</section>
+<section id="s4">
+<h2><span class="secno">04</span> Style each format appropriately</h2>
+<p>For HTML, use a stylesheet and semantic elements. The HTML exporter can also emit syntax-highlighting tokens with <code>highlight = true</code>.</p>
+<p>For LaTeX, the exporter emits hook macros such as <code>zmdblock</code> and <code>zmdspan</code>; a style package can define their appearance. Other formats have their own options and writer types. An HTML extension is not automatically a DOCX or EPUB theme.</p>
+<p>The <a href="https://rishikanthc.com/apps/zmd/exporter-api.html">Exporter API</a> documents the shared extension contract, LaTeX hooks, resource callbacks, and the steps for adding a new format.</p>
+</section>
+<section id="s5">
+<h2><span class="secno">05</span> Rebuild these docs</h2>
+<p>From a checkout with Zig 0.17.1 and Python 3:</p>
+<pre><code class="language-sh">zig build docs-render -Doptimize=ReleaseFast
+zig build -Doptimize=ReleaseFast
+python3 scripts/build-docs.py
+python3 -m http.server 8080 --directory dist/docs
+</code></pre>
+<p>Open <code>http://localhost:8080</code>. The build compiles this site's custom HTML renderer and generates all six downloads from each page's Markdown. Python assembles the navigation and writes files; zmd does the Markdown parsing and document export.</p>
+</section>
+</main>
+</body>
+</html>

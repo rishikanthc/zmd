@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started · zmd</title><meta name="description" content="zmd documentation: Getting started. An incremental Markdown engine with customizable multi-format exports.">
+<meta name="generator" content="zmd 0.3.0"><link rel="canonical" href="https://rishikanthc.com/apps/zmd/getting-started.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/docs.css"><script defer src="assets/docs.js"></script>
+</head><body><a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">z</span>zmd<span class="brand-divider">/</span><span class="brand-description">Documentation</span></a><nav aria-label="External links"><a href="https://mdpad.ink/">Try mdpad</a><a href="https://github.com/rishikanthc/zmd">GitHub</a></nav><button class="mobile-menu" aria-expanded="false" aria-controls="sidebar">Menu</button></header>
+<div class="layout"><aside class="sidebar" id="sidebar"><label class="search-label" for="doc-search">Find in the docs</label><div class="search-box"><span aria-hidden="true">⌕</span><input id="doc-search" type="search" placeholder="Search documentation" autocomplete="off"><kbd>/</kbd></div><div id="search-results" hidden aria-live="polite"></div><nav aria-label="Documentation"><p class="nav-label">Start here</p><a href="index.html">Introduction</a><a href="getting-started.html" aria-current="page">Getting started</a><p class="nav-label">Build with zmd</p><a href="parsing.html">Parsing &amp; editing</a><a href="exports.html">Exporting documents</a><a href="customization.html">Customizing exports</a><p class="nav-label">Reference</p><a href="compatibility.html">Compatibility &amp; limits</a><a href="exporter-api.html">Exporter API</a><a href="internals.html">Parser internals</a></nav><div class="sidebar-bottom"><span class="version">v0.3.0</span><span>Apache-2.0</span><a href="https://rishikanthc.com/">A project by Rishikanth</a></div></aside>
+<main id="content"><div class="article-meta"><span>Start here</span><div class="article-tools"><a href="https://github.com/rishikanthc/zmd/blob/main/docs/site/content/getting-started.md">View source</a><details class="export-menu"><summary>Export this page <span aria-hidden="true">⌄</span></summary><div class="export-panel"><p>Same Markdown. Different formats.</p><a download href="downloads/getting-started.html"><span>HTML</span><span class="file-ext">.html</span></a><a download href="downloads/getting-started.docx"><span>Word / DOCX</span><span class="file-ext">.docx</span></a><a download href="downloads/getting-started.epub"><span>EPUB</span><span class="file-ext">.epub</span></a><a download href="downloads/getting-started.tex"><span>LaTeX source</span><span class="file-ext">.tex</span></a><a download href="downloads/getting-started.typ"><span>Typst source</span><span class="file-ext">.typ</span></a><a download href="downloads/getting-started.json"><span>JSON</span><span class="file-ext">.json</span></a><a download href="downloads/getting-started.md"><span>Markdown source</span><span class="file-ext">.md</span></a></div></details></div></div><article><section class="part" id="part1">
+<h1>Getting started</h1>
+<p>Install the command-line tool, convert a document, then choose the integration that fits your application.</p>
+</section>
+<section id="s1">
+<h2 id="install">Install<a class="heading-anchor" href="#install" aria-label="Link to Install">#</a></h2>
+<p>On macOS or Linux, install from the Homebrew tap:</p>
+<pre><code class="language-sh"><span class="hl-t">brew</span> install rishikanthc/tap/zmd
+zmd --version
+</code></pre>
+<p>This installs the <code>zmd</code> executable, <code>libzmd.a</code>, and the C headers. Release archives are also available from <a href="https://github.com/rishikanthc/zmd/releases">GitHub Releases</a>.</p>
+</section>
+<section id="s2">
+<h2 id="convert-your-first-document">Convert your first document<a class="heading-anchor" href="#convert-your-first-document" aria-label="Link to Convert your first document">#</a></h2>
+<p>Create a small Markdown file:</p>
+<pre><code class="language-sh"><span class="hl-t">printf</span> <span class="hl-s">'# Hello from zmd\n\nOne source, many formats.\n'</span> &gt; hello.md
+zmd hello.md
+</code></pre>
+<p>Without <code>--to</code>, zmd prints an HTML fragment using the GFM parser. With <code>--to</code>, it builds a resolved document using the docma dialect and runs an exporter:</p>
+<pre><code class="language-sh">zmd --to html hello.md &gt; hello.html
+zmd --to docx hello.md &gt; hello.docx
+zmd --to epub hello.md &gt; hello.epub
+</code></pre>
+<aside class="doc-note" aria-label="Note"><span class="note-label">NOTE</span>
+<p>DOCX and EPUB output is binary. Redirect it to a file instead of printing it to your terminal.</p>
+</aside>
+</section>
+<section id="s3">
+<h2 id="build-from-source">Build from source<a class="heading-anchor" href="#build-from-source" aria-label="Link to Build from source">#</a></h2>
+<p>The CI and release workflows use Zig 0.17.1. The package declares a minimum of <code>0.17.0-dev.2264+230c63650</code>; use the CI version for a reproducible starting point.</p>
+<pre><code class="language-sh"><span class="hl-t">git</span> clone https://github.com/rishikanthc/zmd.<span class="hl-t">git</span>
+<span class="hl-t">cd</span> zmd
+<span class="hl-t">zig</span> build
+<span class="hl-t">zig</span> build <span class="hl-t">test</span>
+</code></pre>
+<p>The build writes the command-line tool to <code>zig-out/bin/zmd</code>, the library to <code>zig-out/lib/</code>, and headers to <code>zig-out/include/</code>.</p>
+<p><code>zig build -Dtemplates=false</code> excludes the template engine and PCRE2 from the static library. The command-line tool still includes its template command.</p>
+</section>
+<section id="s4">
+<h2 id="use-from-zig">Use from Zig<a class="heading-anchor" href="#use-from-zig" aria-label="Link to Use from Zig">#</a></h2>
+<p>Add the package, then import its public module in your build:</p>
+<pre><code class="language-sh"><span class="hl-t">zig</span> fetch --save <span class="hl-t">git</span>+https://github.com/rishikanthc/zmd
+</code></pre>
+<pre><code class="language-zig"><span class="hl-k">const</span> zmd = b.<span class="hl-f">dependency</span>(<span class="hl-s">&quot;zmd&quot;</span>, .{
+    .target = target,
+    .optimize = optimize,
+});
+exe.root_module.<span class="hl-f">addImport</span>(<span class="hl-s">&quot;zmd&quot;</span>, zmd.<span class="hl-f">module</span>(<span class="hl-s">&quot;zmd&quot;</span>));
+</code></pre>
+<p>For an application release, pin the dependency to a specific tag or commit rather than following the default branch.</p>
+</section>
+<section id="s5">
+<h2 id="use-from-c">Use from C<a class="heading-anchor" href="#use-from-c" aria-label="Link to Use from C">#</a></h2>
+<p>Include <code>zmd.h</code> and link <code>libzmd.a</code> with your application's C runtime. A minimal document lifecycle looks like this:</p>
+<pre><code class="language-c"><span class="hl-t">ZmdDoc</span> *doc = <span class="hl-f">zmd_doc_new</span>(<span class="hl-o">ZMD_OPT_GFM</span>);
+<span class="hl-k">if</span> (!doc) <span class="hl-k">return</span>;
+<span class="hl-k">if</span> (<span class="hl-f">zmd_doc_set_text</span>(doc, text, len) == <span class="hl-o">ZMD_OK</span>) {
+    <span class="hl-t">char</span> *html = <span class="hl-f">zmd_doc_render_html</span>(doc, <span class="hl-o">NULL</span>);
+    <span class="hl-k">if</span> (html) <span class="hl-f">zmd_free</span>(html);
+}
+<span class="hl-f">zmd_doc_free</span>(doc);
+</code></pre>
+<p>The header documents the available types and functions. Keep ownership explicit: free rendered strings with <code>zmd_free</code> and documents with <code>zmd_doc_free</code>.</p>
+</section>
+<section id="s6">
+<h2 id="use-from-swift">Use from Swift<a class="heading-anchor" href="#use-from-swift" aria-label="Link to Use from Swift">#</a></h2>
+<p>The Swift wrapper currently references a locally built XCFramework. Build it before running the package:</p>
+<pre><code class="language-sh">scripts/make-xcframework.sh
+swift build
+swift <span class="hl-t">test</span>
+</code></pre>
+<p>See the <a href="https://github.com/rishikanthc/zmd/tree/main/Sources/Zmd">Swift examples in the repository</a> for editing, resolved documents, templates, and canvases. A prebuilt Swift package distribution is not currently part of the installation flow.</p>
+</section>
+</article><div class="page-end"><span>Rendered with zmd</span><a href="https://github.com/rishikanthc/zmd/issues">Suggest an improvement</a></div><nav class="pager" aria-label="Adjacent pages"><a class="previous" href="index.html"><span>Previous</span>Introduction</a><a class="next" href="parsing.html"><span>Next</span>Parsing &amp; editing</a></nav><footer><span>zmd · Markdown, understood.</span><a href="https://rishikanthc.com/">rishikanthc.com</a></footer></main>
+<aside class="toc"><p class="nav-label">On this page</p><nav aria-label="On this page"><a class="toc-level-2" href="#install">Install</a><a class="toc-level-2" href="#convert-your-first-document">Convert your first document</a><a class="toc-level-2" href="#build-from-source">Build from source</a><a class="toc-level-2" href="#use-from-zig">Use from Zig</a><a class="toc-level-2" href="#use-from-c">Use from C</a><a class="toc-level-2" href="#use-from-swift">Use from Swift</a></nav><div class="built-with"><span class="mini-mark">z</span><p>This page is Markdown,<br>rendered by zmd.</p><a href="exports.html">Explore the exporters</a></div></aside></div>
+</body></html>

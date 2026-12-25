@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Markdown engine for developers · zmd</title><meta name="description" content="zmd documentation: A Markdown engine for developers. An incremental Markdown engine with customizable multi-format exports.">
+<meta name="generator" content="zmd 0.3.0"><link rel="canonical" href="https://rishikanthc.com/apps/zmd/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/docs.css"><script defer src="assets/docs.js"></script>
+</head><body><a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">z</span>zmd<span class="brand-divider">/</span><span class="brand-description">Documentation</span></a><nav aria-label="External links"><a href="https://mdpad.ink/">Try mdpad</a><a href="https://github.com/rishikanthc/zmd">GitHub</a></nav><button class="mobile-menu" aria-expanded="false" aria-controls="sidebar">Menu</button></header>
+<div class="layout"><aside class="sidebar" id="sidebar"><label class="search-label" for="doc-search">Find in the docs</label><div class="search-box"><span aria-hidden="true">⌕</span><input id="doc-search" type="search" placeholder="Search documentation" autocomplete="off"><kbd>/</kbd></div><div id="search-results" hidden aria-live="polite"></div><nav aria-label="Documentation"><p class="nav-label">Start here</p><a href="index.html" aria-current="page">Introduction</a><a href="getting-started.html">Getting started</a><p class="nav-label">Build with zmd</p><a href="parsing.html">Parsing &amp; editing</a><a href="exports.html">Exporting documents</a><a href="customization.html">Customizing exports</a><p class="nav-label">Reference</p><a href="compatibility.html">Compatibility &amp; limits</a><a href="exporter-api.html">Exporter API</a><a href="internals.html">Parser internals</a></nav><div class="sidebar-bottom"><span class="version">v0.3.0</span><span>Apache-2.0</span><a href="https://rishikanthc.com/">A project by Rishikanth</a></div></aside>
+<main id="content"><div class="article-meta"><span>Start here</span><div class="article-tools"><a href="https://github.com/rishikanthc/zmd/blob/main/docs/site/content/index.md">View source</a><details class="export-menu"><summary>Export this page <span aria-hidden="true">⌄</span></summary><div class="export-panel"><p>Same Markdown. Different formats.</p><a download href="downloads/index.html"><span>HTML</span><span class="file-ext">.html</span></a><a download href="downloads/index.docx"><span>Word / DOCX</span><span class="file-ext">.docx</span></a><a download href="downloads/index.epub"><span>EPUB</span><span class="file-ext">.epub</span></a><a download href="downloads/index.tex"><span>LaTeX source</span><span class="file-ext">.tex</span></a><a download href="downloads/index.typ"><span>Typst source</span><span class="file-ext">.typ</span></a><a download href="downloads/index.json"><span>JSON</span><span class="file-ext">.json</span></a><a download href="downloads/index.md"><span>Markdown source</span><span class="file-ext">.md</span></a></div></details></div></div><article><section class="part" id="part1">
+<h1>A Markdown engine for developers</h1>
+<p>zmd parses Markdown into a source-mapped syntax tree, updates documents as you edit, and exports resolved content to six formats. It is written in Zig, with C and Swift bindings for application developers.</p>
+</section>
+<section id="s1">
+<h2 id="what-zmd-does">What zmd does<a class="heading-anchor" href="#what-zmd-does" aria-label="Link to What zmd does">#</a></h2>
+<p>Use the parser when you need to understand a document. Use a live document when you need to edit it. Use the resolved document and exporters when you need to publish it.</p>
+<table>
+<thead>
+<tr><th>Layer</th><th>What it gives you</th></tr>
+</thead>
+<tbody>
+<tr><td>Parser</td><td>A flat AST, content ranges, and markup ranges in UTF-8 bytes</td></tr>
+<tr><td>Live document</td><td>Incremental edits and a report of the affected range</td></tr>
+<tr><td>Resolved document</td><td>Shared numbering, cross-references, citations, and table structure</td></tr>
+<tr><td>Exporters</td><td>HTML, LaTeX, Typst, JSON, EPUB, and DOCX</td></tr>
+</tbody>
+</table>
+<p>The layers can be used independently. A text editor does not need to use the export pipeline, and an export tool does not need to keep a live document.</p>
+</section>
+<section id="s2">
+<h2 id="start-with-your-use-case">Start with your use case<a class="heading-anchor" href="#start-with-your-use-case" aria-label="Link to Start with your use case">#</a></h2>
+<ul>
+<li><strong>Build an editor.</strong> Read <a href="parsing.html">Parsing and editing</a> for source ranges and incremental updates.</li>
+<li><strong>Publish a document.</strong> Read <a href="exports.html">Exporting documents</a> for the six formats and their trade-offs.</li>
+<li><strong>Control the output.</strong> Read <a href="customization.html">Customizing exports</a> for renderer hooks and styling.</li>
+<li><strong>Try the command line.</strong> Follow <a href="getting-started.html">Getting started</a> to install and convert your first file.</li>
+</ul>
+</section>
+<section id="s3">
+<h2 id="see-it-in-use">See it in use<a class="heading-anchor" href="#see-it-in-use" aria-label="Link to See it in use">#</a></h2>
+<p><a href="https://mdpad.ink/">mdpad</a> is a working application demonstrating live editing, live preview, formatting, and incremental parsing. It is the editing showcase; it does not demonstrate export.</p>
+<p>This documentation is the export showcase. The article you are reading is Markdown rendered by zmd. Open <strong>Export this page</strong> above to download that same source as HTML, DOCX, EPUB, LaTeX, Typst, or JSON. The website navigation is added separately and stays out of those exports.</p>
+<aside class="doc-note" aria-label="Note"><span class="note-label">NOTE</span>
+<p>This note is rendered by a custom HTML container hook. Its content is ordinary Markdown; the documentation renderer supplies the presentation. <a href="customization.html">See how it works</a>.</p>
+</aside>
+</section>
+<section id="s4">
+<h2 id="syntax-and-compatibility">Syntax and compatibility<a class="heading-anchor" href="#syntax-and-compatibility" aria-label="Link to Syntax and compatibility">#</a></h2>
+<p>zmd supports CommonMark and selected GitHub Flavored Markdown extensions, with opt-in math, wiki links, callouts, frontmatter, footnotes, and the structural docma dialect.</p>
+<p>The repository reports 652/652 examples for CommonMark 0.31.2. Extension behavior has deliberate differences, so consult the <a href="compatibility.html">compatibility notes</a> before replacing an existing parser.</p>
+</section>
+<section id="s5">
+<h2 id="project-status">Project status<a class="heading-anchor" href="#project-status" aria-label="Link to Project status">#</a></h2>
+<p>zmd is an Apache-2.0 open-source project maintained by <a href="https://rishikanthc.com/">Rishikanth Chandrasekaran</a>. It is currently pre-1.0: pin a release when integrating it, and review changes before upgrading.</p>
+<p>The project includes automated tests on Linux and macOS, C API tests, template parity tests, and incremental-edit fuzz checks. <a href="https://github.com/rishikanthc/zmd">Browse the source</a> or <a href="https://github.com/rishikanthc/zmd/issues">report an issue</a>.</p>
+</section>
+</article><div class="page-end"><span>Rendered with zmd</span><a href="https://github.com/rishikanthc/zmd/issues">Suggest an improvement</a></div><nav class="pager" aria-label="Adjacent pages"><a class="next" href="getting-started.html"><span>Next</span>Getting started</a></nav><footer><span>zmd · Markdown, understood.</span><a href="https://rishikanthc.com/">rishikanthc.com</a></footer></main>
+<aside class="toc"><p class="nav-label">On this page</p><nav aria-label="On this page"><a class="toc-level-2" href="#what-zmd-does">What zmd does</a><a class="toc-level-2" href="#start-with-your-use-case">Start with your use case</a><a class="toc-level-2" href="#see-it-in-use">See it in use</a><a class="toc-level-2" href="#syntax-and-compatibility">Syntax and compatibility</a><a class="toc-level-2" href="#project-status">Project status</a></nav><div class="built-with"><span class="mini-mark">z</span><p>This page is Markdown,<br>rendered by zmd.</p><a href="exports.html">Explore the exporters</a></div></aside></div>
+</body></html>

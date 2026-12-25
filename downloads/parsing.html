@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parsing and editing</title>
+</head>
+<body>
+<header class="title-block">
+<h1 class="title">Parsing and editing</h1>
+<p class="author">Rishikanth Chandrasekaran</p>
+</header>
+<main>
+<p>zmd keeps the source text and syntax structure connected. That makes it useful for highlighting, outlines, selections, and applications that edit Markdown directly.</p>
+<section id="s1">
+<h2><span class="secno">01</span> Parse a document</h2>
+<p>A reusable parser writes nodes into a flat array. This Zig example assumes an allocator named <code>gpa</code> and source bytes named <code>src</code>:</p>
+<pre><code class="language-zig">var parser = zmd.Parser.init(gpa);
+defer parser.deinit();
+var nodes: std.ArrayList(zmd.Node) = .empty;
+defer nodes.deinit(gpa);
+try parser.parse(src, .gfm, &amp;nodes);
+</code></pre>
+<p>Choose <code>.commonmark</code>, <code>.gfm</code>, <code>.all</code>, <code>.docma</code>, or a custom options value to control syntax. Enable only the extensions your application intends to support.</p>
+</section>
+<section id="s2">
+<h2><span class="secno">02</span> Understand source ranges</h2>
+<p>Each node has a content range and an outer range. For <code>**bold**</code>, the content range covers <code>bold</code>, while the outer range includes the asterisks. An editor can style the text and its surrounding markup separately.</p>
+<p>Offsets are UTF-8 byte offsets. Do not use them as JavaScript string indices or UTF-16 offsets without conversion. The Swift bindings include helpers for TextKit ranges.</p>
+<p>Nodes are stored in pre-order. Descendants follow their parent contiguously, and sibling links let you traverse without allocating a separate object graph.</p>
+</section>
+<section id="s3">
+<h2><span class="secno">03</span> Apply an incremental edit</h2>
+<p>A live document owns the text and parser state:</p>
+<pre><code class="language-zig">const doc = try zmd.Document.create(gpa, src, .gfm);
+defer doc.destroy();
+const change = try doc.edit(offset, deleted_len, &quot;inserted text&quot;);
+</code></pre>
+<p>The change report identifies the nodes and byte range that were re-parsed. Use that report to update the affected styling or view state. Do not assume an edit changes only the line containing the cursor.</p>
+</section>
+<section id="s4">
+<h2><span class="secno">04</span> Know when a full parse happens</h2>
+<p>Some edits affect structure beyond their immediate block. An edit beside a link reference definition, or one that may open or close frontmatter, can trigger a full parse. Nested containers also limit how narrowly zmd can resume parsing.</p>
+<p>These are correctness decisions. Incremental parsing must produce the same document as a fresh parse. The edit fuzzer checks that equivalence over random edit sequences.</p>
+</section>
+<section id="s5">
+<h2><span class="secno">05</span> Try a live application</h2>
+<p><a href="https://mdpad.ink/">Open mdpad</a> to try live editing, preview, formatting, and incremental parsing in a working application.</p>
+<p>For the exact change-report contract and parser architecture, see <a href="https://rishikanthc.com/apps/zmd/internals.html">Parser internals</a>.</p>
+</section>
+</main>
+</body>
+</html>

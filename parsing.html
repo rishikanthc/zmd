@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parsing and editing · zmd</title><meta name="description" content="zmd documentation: Parsing and editing. An incremental Markdown engine with customizable multi-format exports.">
+<meta name="generator" content="zmd 0.3.0"><link rel="canonical" href="https://rishikanthc.com/apps/zmd/parsing.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/docs.css"><script defer src="assets/docs.js"></script>
+</head><body><a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">z</span>zmd<span class="brand-divider">/</span><span class="brand-description">Documentation</span></a><nav aria-label="External links"><a href="https://mdpad.ink/">Try mdpad</a><a href="https://github.com/rishikanthc/zmd">GitHub</a></nav><button class="mobile-menu" aria-expanded="false" aria-controls="sidebar">Menu</button></header>
+<div class="layout"><aside class="sidebar" id="sidebar"><label class="search-label" for="doc-search">Find in the docs</label><div class="search-box"><span aria-hidden="true">⌕</span><input id="doc-search" type="search" placeholder="Search documentation" autocomplete="off"><kbd>/</kbd></div><div id="search-results" hidden aria-live="polite"></div><nav aria-label="Documentation"><p class="nav-label">Start here</p><a href="index.html">Introduction</a><a href="getting-started.html">Getting started</a><p class="nav-label">Build with zmd</p><a href="parsing.html" aria-current="page">Parsing &amp; editing</a><a href="exports.html">Exporting documents</a><a href="customization.html">Customizing exports</a><p class="nav-label">Reference</p><a href="compatibility.html">Compatibility &amp; limits</a><a href="exporter-api.html">Exporter API</a><a href="internals.html">Parser internals</a></nav><div class="sidebar-bottom"><span class="version">v0.3.0</span><span>Apache-2.0</span><a href="https://rishikanthc.com/">A project by Rishikanth</a></div></aside>
+<main id="content"><div class="article-meta"><span>Build with zmd</span><div class="article-tools"><a href="https://github.com/rishikanthc/zmd/blob/main/docs/site/content/parsing.md">View source</a><details class="export-menu"><summary>Export this page <span aria-hidden="true">⌄</span></summary><div class="export-panel"><p>Same Markdown. Different formats.</p><a download href="downloads/parsing.html"><span>HTML</span><span class="file-ext">.html</span></a><a download href="downloads/parsing.docx"><span>Word / DOCX</span><span class="file-ext">.docx</span></a><a download href="downloads/parsing.epub"><span>EPUB</span><span class="file-ext">.epub</span></a><a download href="downloads/parsing.tex"><span>LaTeX source</span><span class="file-ext">.tex</span></a><a download href="downloads/parsing.typ"><span>Typst source</span><span class="file-ext">.typ</span></a><a download href="downloads/parsing.json"><span>JSON</span><span class="file-ext">.json</span></a><a download href="downloads/parsing.md"><span>Markdown source</span><span class="file-ext">.md</span></a></div></details></div></div><article><section class="part" id="part1">
+<h1>Parsing and editing</h1>
+<p>zmd keeps the source text and syntax structure connected. That makes it useful for highlighting, outlines, selections, and applications that edit Markdown directly.</p>
+</section>
+<section id="s1">
+<h2 id="parse-a-document">Parse a document<a class="heading-anchor" href="#parse-a-document" aria-label="Link to Parse a document">#</a></h2>
+<p>A reusable parser writes nodes into a flat array. This Zig example assumes an allocator named <code>gpa</code> and source bytes named <code>src</code>:</p>
+<pre><code class="language-zig"><span class="hl-k">var</span> parser = zmd.<span class="hl-t">Parser</span>.<span class="hl-f">init</span>(gpa);
+<span class="hl-k">defer</span> parser.<span class="hl-f">deinit</span>();
+<span class="hl-k">var</span> nodes: std.<span class="hl-f">ArrayList</span>(zmd.<span class="hl-t">Node</span>) = .empty;
+<span class="hl-k">defer</span> nodes.<span class="hl-f">deinit</span>(gpa);
+<span class="hl-k">try</span> parser.<span class="hl-f">parse</span>(src, .gfm, &amp;nodes);
+</code></pre>
+<p>Choose <code>.commonmark</code>, <code>.gfm</code>, <code>.all</code>, <code>.docma</code>, or a custom options value to control syntax. Enable only the extensions your application intends to support.</p>
+</section>
+<section id="s2">
+<h2 id="understand-source-ranges">Understand source ranges<a class="heading-anchor" href="#understand-source-ranges" aria-label="Link to Understand source ranges">#</a></h2>
+<p>Each node has a content range and an outer range. For <code>**bold**</code>, the content range covers <code>bold</code>, while the outer range includes the asterisks. An editor can style the text and its surrounding markup separately.</p>
+<p>Offsets are UTF-8 byte offsets. Do not use them as JavaScript string indices or UTF-16 offsets without conversion. The Swift bindings include helpers for TextKit ranges.</p>
+<p>Nodes are stored in pre-order. Descendants follow their parent contiguously, and sibling links let you traverse without allocating a separate object graph.</p>
+</section>
+<section id="s3">
+<h2 id="apply-an-incremental-edit">Apply an incremental edit<a class="heading-anchor" href="#apply-an-incremental-edit" aria-label="Link to Apply an incremental edit">#</a></h2>
+<p>A live document owns the text and parser state:</p>
+<pre><code class="language-zig"><span class="hl-k">const</span> doc = <span class="hl-k">try</span> zmd.<span class="hl-t">Document</span>.<span class="hl-f">create</span>(gpa, src, .gfm);
+<span class="hl-k">defer</span> doc.<span class="hl-f">destroy</span>();
+<span class="hl-k">const</span> change = <span class="hl-k">try</span> doc.<span class="hl-f">edit</span>(offset, deleted_len, <span class="hl-s">&quot;inserted text&quot;</span>);
+</code></pre>
+<p>The change report identifies the nodes and byte range that were re-parsed. Use that report to update the affected styling or view state. Do not assume an edit changes only the line containing the cursor.</p>
+</section>
+<section id="s4">
+<h2 id="know-when-a-full-parse-happens">Know when a full parse happens<a class="heading-anchor" href="#know-when-a-full-parse-happens" aria-label="Link to Know when a full parse happens">#</a></h2>
+<p>Some edits affect structure beyond their immediate block. An edit beside a link reference definition, or one that may open or close frontmatter, can trigger a full parse. Nested containers also limit how narrowly zmd can resume parsing.</p>
+<p>These are correctness decisions. Incremental parsing must produce the same document as a fresh parse. The edit fuzzer checks that equivalence over random edit sequences.</p>
+</section>
+<section id="s5">
+<h2 id="try-a-live-application">Try a live application<a class="heading-anchor" href="#try-a-live-application" aria-label="Link to Try a live application">#</a></h2>
+<p><a href="https://mdpad.ink/">Open mdpad</a> to try live editing, preview, formatting, and incremental parsing in a working application.</p>
+<p>For the exact change-report contract and parser architecture, see <a href="internals.html">Parser internals</a>.</p>
+</section>
+</article><div class="page-end"><span>Rendered with zmd</span><a href="https://github.com/rishikanthc/zmd/issues">Suggest an improvement</a></div><nav class="pager" aria-label="Adjacent pages"><a class="previous" href="getting-started.html"><span>Previous</span>Getting started</a><a class="next" href="exports.html"><span>Next</span>Exporting documents</a></nav><footer><span>zmd · Markdown, understood.</span><a href="https://rishikanthc.com/">rishikanthc.com</a></footer></main>
+<aside class="toc"><p class="nav-label">On this page</p><nav aria-label="On this page"><a class="toc-level-2" href="#parse-a-document">Parse a document</a><a class="toc-level-2" href="#understand-source-ranges">Understand source ranges</a><a class="toc-level-2" href="#apply-an-incremental-edit">Apply an incremental edit</a><a class="toc-level-2" href="#know-when-a-full-parse-happens">Know when a full parse happens</a><a class="toc-level-2" href="#try-a-live-application">Try a live application</a></nav><div class="built-with"><span class="mini-mark">z</span><p>This page is Markdown,<br>rendered by zmd.</p><a href="exports.html">Explore the exporters</a></div></aside></div>
+</body></html>

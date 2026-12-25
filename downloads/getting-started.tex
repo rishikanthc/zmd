@@ -1,0 +1,151 @@
+\documentclass[11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array,longtable,booktabs,multirow}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+\usepackage{etoolbox}
+\usepackage{xparse}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6\baselineskip plus 2pt}
+\setlistdepth{9}
+\renewlist{itemize}{itemize}{9}
+\setlist[itemize]{label=\textbullet}
+\renewlist{enumerate}{enumerate}{9}
+\setlist[enumerate]{label=\arabic*.}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+% ---- zmd hooks: a style defines these; unstyled, content passes through.
+\makeatletter
+\newcommand{\zmdDefineBlock}[3]{\csdef{zmd@block@#1@begin}{#2}\csdef{zmd@block@#1@end}{#3}}
+\newcommand{\zmdDefineSpan}[2]{\csdef{zmd@span@#1}##1{#2}}
+\NewDocumentEnvironment{zmdblock}{m o}
+  {\par\def\zmdtitle{#2}\IfNoValueT{#2}{\def\zmdtitle{}}\ifcsdef{zmd@block@#1@begin}{\csuse{zmd@block@#1@begin}}{}}
+  {\ifcsdef{zmd@block@#1@end}{\csuse{zmd@block@#1@end}}{}\par}
+\newcommand{\zmdspan}[2]{\ifcsdef{zmd@span@#1}{\csuse{zmd@span@#1}{#2}}{#2}}
+% \zmdnum{figure}{A1}: the next \caption or \section shows the resolved number.
+\newcommand{\zmdnum}[2]{\csdef{the#1}{#2}}
+\newcommand{\zmdstrike}[1]{\begingroup\setbox0\hbox{#1}\rlap{\rule[0.5ex]{\wd0}{0.4pt}}\box0\endgroup}
+\newsavebox{\zmd@img}
+\newcommand{\zmdgraphic}[2][]{\sbox{\zmd@img}{\includegraphics[#1]{#2}}%
+  \ifdim\wd\zmd@img>\linewidth\sbox{\zmd@img}{\resizebox{\linewidth}{!}{\usebox{\zmd@img}}}\fi
+  \ifdim\ht\zmd@img>.7\textheight\sbox{\zmd@img}{\resizebox{!}{.7\textheight}{\usebox{\zmd@img}}}\fi
+  \usebox{\zmd@img}}
+\newcommand{\zmdcaption}[2]{\par\smallskip{\small\textbf{#1.} #2}\par}
+\makeatother
+% callouts: a title line in a quote; styles redefine callout-<kind>
+\newcommand{\zmdcalloutdefault}[1]{\zmdDefineBlock{callout-#1}{\begin{quote}\textbf{\zmdtitle}\par}{\end{quote}}}
+\zmdcalloutdefault{note}\zmdcalloutdefault{tip}\zmdcalloutdefault{important}
+\zmdcalloutdefault{warning}\zmdcalloutdefault{caution}
+\title{Getting started}
+\author{Rishikanth Chandrasekaran}
+\date{}
+\hypersetup{pdftitle={Getting started}}
+\begin{document}
+\maketitle
+
+Install the command-line tool, convert a document, then choose the integration that fits your application.
+
+\zmdnum{section}{01}\section{Install}\label{s1}
+
+On macOS or Linux, install from the Homebrew tap:
+
+\begin{Verbatim}[fontsize=\small]
+brew install rishikanthc/tap/zmd
+zmd --version
+\end{Verbatim}
+
+This installs the \texttt{zmd} executable, \texttt{libzmd.a}, and the C headers. Release archives are also available from \href{https://github.com/rishikanthc/zmd/releases}{GitHub Releases}.
+
+\zmdnum{section}{02}\section{Convert your first document}\label{s2}
+
+Create a small Markdown file:
+
+\begin{Verbatim}[fontsize=\small]
+printf '# Hello from zmd\n\nOne source, many formats.\n' > hello.md
+zmd hello.md
+\end{Verbatim}
+
+Without \texttt{--to}, zmd prints an HTML fragment using the GFM parser. With \texttt{--to}, it builds a resolved document using the docma dialect and runs an exporter:
+
+\begin{Verbatim}[fontsize=\small]
+zmd --to html hello.md > hello.html
+zmd --to docx hello.md > hello.docx
+zmd --to epub hello.md > hello.epub
+\end{Verbatim}
+
+\begin{zmdblock}{note}
+DOCX and EPUB output is binary. Redirect it to a file instead of printing it to your terminal.
+\end{zmdblock}
+
+\zmdnum{section}{03}\section{Build from source}\label{s3}
+
+The CI and release workflows use Zig 0.17.1. The package declares a minimum of \texttt{0.17.0-dev.2264+230c63650}; use the CI version for a reproducible starting point.
+
+\begin{Verbatim}[fontsize=\small]
+git clone https://github.com/rishikanthc/zmd.git
+cd zmd
+zig build
+zig build test
+\end{Verbatim}
+
+The build writes the command-line tool to \texttt{zig-out/bin/zmd}, the library to \texttt{zig-out/lib/}, and headers to \texttt{zig-out/include/}.
+
+\texttt{zig build -Dtemplates=false} excludes the template engine and PCRE2 from the static library. The command-line tool still includes its template command.
+
+\zmdnum{section}{04}\section{Use from Zig}\label{s4}
+
+Add the package, then import its public module in your build:
+
+\begin{Verbatim}[fontsize=\small]
+zig fetch --save git+https://github.com/rishikanthc/zmd
+\end{Verbatim}
+
+\begin{Verbatim}[fontsize=\small]
+const zmd = b.dependency("zmd", .{
+    .target = target,
+    .optimize = optimize,
+});
+exe.root_module.addImport("zmd", zmd.module("zmd"));
+\end{Verbatim}
+
+For an application release, pin the dependency to a specific tag or commit rather than following the default branch.
+
+\zmdnum{section}{05}\section{Use from C}\label{s5}
+
+Include \texttt{zmd.h} and link \texttt{libzmd.a} with your application's C runtime. A minimal document lifecycle looks like this:
+
+\begin{Verbatim}[fontsize=\small]
+ZmdDoc *doc = zmd_doc_new(ZMD_OPT_GFM);
+if (!doc) return;
+if (zmd_doc_set_text(doc, text, len) == ZMD_OK) {
+    char *html = zmd_doc_render_html(doc, NULL);
+    if (html) zmd_free(html);
+}
+zmd_doc_free(doc);
+\end{Verbatim}
+
+The header documents the available types and functions. Keep ownership explicit: free rendered strings with \texttt{zmd\_free} and documents with \texttt{zmd\_doc\_free}.
+
+\zmdnum{section}{06}\section{Use from Swift}\label{s6}
+
+The Swift wrapper currently references a locally built XCFramework. Build it before running the package:
+
+\begin{Verbatim}[fontsize=\small]
+scripts/make-xcframework.sh
+swift build
+swift test
+\end{Verbatim}
+
+See the \href{https://github.com/rishikanthc/zmd/tree/main/Sources/Zmd}{Swift examples in the repository} for editing, resolved documents, templates, and canvases. A prebuilt Swift package distribution is not currently part of the installation flow.
+\end{document}

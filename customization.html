@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customizing exports · zmd</title><meta name="description" content="zmd documentation: Customizing exports. An incremental Markdown engine with customizable multi-format exports.">
+<meta name="generator" content="zmd 0.3.0"><link rel="canonical" href="https://rishikanthc.com/apps/zmd/customization.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/docs.css"><script defer src="assets/docs.js"></script>
+</head><body><a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">z</span>zmd<span class="brand-divider">/</span><span class="brand-description">Documentation</span></a><nav aria-label="External links"><a href="https://mdpad.ink/">Try mdpad</a><a href="https://github.com/rishikanthc/zmd">GitHub</a></nav><button class="mobile-menu" aria-expanded="false" aria-controls="sidebar">Menu</button></header>
+<div class="layout"><aside class="sidebar" id="sidebar"><label class="search-label" for="doc-search">Find in the docs</label><div class="search-box"><span aria-hidden="true">⌕</span><input id="doc-search" type="search" placeholder="Search documentation" autocomplete="off"><kbd>/</kbd></div><div id="search-results" hidden aria-live="polite"></div><nav aria-label="Documentation"><p class="nav-label">Start here</p><a href="index.html">Introduction</a><a href="getting-started.html">Getting started</a><p class="nav-label">Build with zmd</p><a href="parsing.html">Parsing &amp; editing</a><a href="exports.html">Exporting documents</a><a href="customization.html" aria-current="page">Customizing exports</a><p class="nav-label">Reference</p><a href="compatibility.html">Compatibility &amp; limits</a><a href="exporter-api.html">Exporter API</a><a href="internals.html">Parser internals</a></nav><div class="sidebar-bottom"><span class="version">v0.3.0</span><span>Apache-2.0</span><a href="https://rishikanthc.com/">A project by Rishikanth</a></div></aside>
+<main id="content"><div class="article-meta"><span>Build with zmd</span><div class="article-tools"><a href="https://github.com/rishikanthc/zmd/blob/main/docs/site/content/customization.md">View source</a><details class="export-menu"><summary>Export this page <span aria-hidden="true">⌄</span></summary><div class="export-panel"><p>Same Markdown. Different formats.</p><a download href="downloads/customization.html"><span>HTML</span><span class="file-ext">.html</span></a><a download href="downloads/customization.docx"><span>Word / DOCX</span><span class="file-ext">.docx</span></a><a download href="downloads/customization.epub"><span>EPUB</span><span class="file-ext">.epub</span></a><a download href="downloads/customization.tex"><span>LaTeX source</span><span class="file-ext">.tex</span></a><a download href="downloads/customization.typ"><span>Typst source</span><span class="file-ext">.typ</span></a><a download href="downloads/customization.json"><span>JSON</span><span class="file-ext">.json</span></a><a download href="downloads/customization.md"><span>Markdown source</span><span class="file-ext">.md</span></a></div></details></div></div><article><section class="part" id="part1">
+<h1>Customizing exports</h1>
+<p>Keep Markdown as the source of truth while giving each output an appropriate presentation. zmd exporters expose hooks for named containers, blocks, inline nodes, and the document frame.</p>
+</section>
+<section id="s1">
+<h2 id="a-real-example-from-this-site">A real example from this site<a class="heading-anchor" href="#a-real-example-from-this-site" aria-label="Link to A real example from this site">#</a></h2>
+<p>The note below is not hardcoded into the page template. It starts as a named container in Markdown:</p>
+<pre><code class="language-markdown">::: note
+One source, with a presentation chosen by the exporter.
+:::
+</code></pre>
+<aside class="doc-note" aria-label="Note"><span class="note-label">NOTE</span>
+<p>One source, with a presentation chosen by the exporter.</p>
+</aside>
+<p>The documentation renderer registers a handler for the container name <code>note</code>:</p>
+<pre><code class="language-zig"><span class="hl-k">fn</span> <span class="hl-f">note</span>(_: ?*<span class="hl-t">anyopaque</span>, w: *html.<span class="hl-t">Writer</span>, i: <span class="hl-t">u32</span>) <span class="hl-t">anyerror</span>!<span class="hl-t">void</span> {
+    <span class="hl-k">try</span> w.<span class="hl-f">raw</span>(<span class="hl-s">&quot;&lt;aside class=\&quot;doc-note\&quot; aria-label=\&quot;Note\&quot;&gt;&quot;</span>);
+    <span class="hl-k">try</span> w.<span class="hl-f">blocks</span>(i);
+    <span class="hl-k">try</span> w.<span class="hl-f">raw</span>(<span class="hl-s">&quot;&lt;/aside&gt;\n&quot;</span>);
+}
+
+<span class="hl-k">const</span> extension: html.<span class="hl-t">Extension</span> = .{
+    .containers = &amp;.{.{ .name = <span class="hl-s">&quot;note&quot;</span>, .render = note }},
+};
+<span class="hl-k">const</span> output = <span class="hl-k">try</span> html.<span class="hl-f">render</span>(arena, &amp;doc, .{
+    .extensions = &amp;.{extension},
+    .highlight = <span class="hl-o">true</span>,
+});
+</code></pre>
+<p>The shipped renderer also adds the small “NOTE” label. <a href="https://github.com/rishikanthc/zmd/blob/main/docs/site/render.zig">Read the complete renderer</a> to see the working implementation compiled for every documentation build.</p>
+<p>The download exports intentionally use the default exporters. Compare this styled note with the standalone HTML download to see the difference between shared content and a custom rendering layer.</p>
+</section>
+<section id="s2">
+<h2 id="choose-a-hook">Choose a hook<a class="heading-anchor" href="#choose-a-hook" aria-label="Link to Choose a hook">#</a></h2>
+<table>
+<thead>
+<tr><th>Hook</th><th>Typical use</th></tr>
+</thead>
+<tbody>
+<tr><td>Named container</td><td>Render a <code>::: note</code>, card, or domain-specific block</td></tr>
+<tr><td>Block</td><td>Replace or wrap a heading, code block, or other block</td></tr>
+<tr><td>Inline</td><td>Customize an inline construct</td></tr>
+<tr><td>Document</td><td>Supply a document frame or preamble</td></tr>
+</tbody>
+</table>
+<p>Extensions run in order. The first handler that accepts a node wins. Block and inline hooks return <code>true</code> when handled and <code>false</code> to let the default rendering proceed.</p>
+</section>
+<section id="s3">
+<h2 id="wrap-the-default-safely">Wrap the default safely<a class="heading-anchor" href="#wrap-the-default-safely" aria-label="Link to Wrap the default safely">#</a></h2>
+<p>Call <code>w.defaultBlock(i)</code> to reuse the default renderer for the current node. Call <code>w.blocks(i)</code> to render its children through the extension machinery.</p>
+<p>Do not call <code>w.block(i)</code> from the handler for that same node: it re-enters the hook and can recurse indefinitely.</p>
+</section>
+<section id="s4">
+<h2 id="style-each-format-appropriately">Style each format appropriately<a class="heading-anchor" href="#style-each-format-appropriately" aria-label="Link to Style each format appropriately">#</a></h2>
+<p>For HTML, use a stylesheet and semantic elements. The HTML exporter can also emit syntax-highlighting tokens with <code>highlight = true</code>.</p>
+<p>For LaTeX, the exporter emits hook macros such as <code>zmdblock</code> and <code>zmdspan</code>; a style package can define their appearance. Other formats have their own options and writer types. An HTML extension is not automatically a DOCX or EPUB theme.</p>
+<p>The <a href="exporter-api.html">Exporter API</a> documents the shared extension contract, LaTeX hooks, resource callbacks, and the steps for adding a new format.</p>
+</section>
+<section id="s5">
+<h2 id="rebuild-these-docs">Rebuild these docs<a class="heading-anchor" href="#rebuild-these-docs" aria-label="Link to Rebuild these docs">#</a></h2>
+<p>From a checkout with Zig 0.17.1 and Python 3:</p>
+<pre><code class="language-sh"><span class="hl-t">zig</span> build docs-render -Doptimize=ReleaseFast
+<span class="hl-t">zig</span> build -Doptimize=ReleaseFast
+python3 scripts/build-docs.py
+python3 -m http.server <span class="hl-n">8080</span> --directory dist/docs
+</code></pre>
+<p>Open <code>http://localhost:8080</code>. The build compiles this site's custom HTML renderer and generates all six downloads from each page's Markdown. Python assembles the navigation and writes files; zmd does the Markdown parsing and document export.</p>
+</section>
+</article><div class="page-end"><span>Rendered with zmd</span><a href="https://github.com/rishikanthc/zmd/issues">Suggest an improvement</a></div><nav class="pager" aria-label="Adjacent pages"><a class="previous" href="exports.html"><span>Previous</span>Exporting documents</a><a class="next" href="compatibility.html"><span>Next</span>Compatibility &amp; limits</a></nav><footer><span>zmd · Markdown, understood.</span><a href="https://rishikanthc.com/">rishikanthc.com</a></footer></main>
+<aside class="toc"><p class="nav-label">On this page</p><nav aria-label="On this page"><a class="toc-level-2" href="#a-real-example-from-this-site">A real example from this site</a><a class="toc-level-2" href="#choose-a-hook">Choose a hook</a><a class="toc-level-2" href="#wrap-the-default-safely">Wrap the default safely</a><a class="toc-level-2" href="#style-each-format-appropriately">Style each format appropriately</a><a class="toc-level-2" href="#rebuild-these-docs">Rebuild these docs</a></nav><div class="built-with"><span class="mini-mark">z</span><p>This page is Markdown,<br>rendered by zmd.</p><a href="exports.html">Explore the exporters</a></div></aside></div>
+</body></html>

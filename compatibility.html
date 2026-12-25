@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compatibility and limits · zmd</title><meta name="description" content="zmd documentation: Compatibility and limits. An incremental Markdown engine with customizable multi-format exports.">
+<meta name="generator" content="zmd 0.3.0"><link rel="canonical" href="https://rishikanthc.com/apps/zmd/compatibility.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/docs.css"><script defer src="assets/docs.js"></script>
+</head><body><a class="skip" href="#content">Skip to content</a>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">z</span>zmd<span class="brand-divider">/</span><span class="brand-description">Documentation</span></a><nav aria-label="External links"><a href="https://mdpad.ink/">Try mdpad</a><a href="https://github.com/rishikanthc/zmd">GitHub</a></nav><button class="mobile-menu" aria-expanded="false" aria-controls="sidebar">Menu</button></header>
+<div class="layout"><aside class="sidebar" id="sidebar"><label class="search-label" for="doc-search">Find in the docs</label><div class="search-box"><span aria-hidden="true">⌕</span><input id="doc-search" type="search" placeholder="Search documentation" autocomplete="off"><kbd>/</kbd></div><div id="search-results" hidden aria-live="polite"></div><nav aria-label="Documentation"><p class="nav-label">Start here</p><a href="index.html">Introduction</a><a href="getting-started.html">Getting started</a><p class="nav-label">Build with zmd</p><a href="parsing.html">Parsing &amp; editing</a><a href="exports.html">Exporting documents</a><a href="customization.html">Customizing exports</a><p class="nav-label">Reference</p><a href="compatibility.html" aria-current="page">Compatibility &amp; limits</a><a href="exporter-api.html">Exporter API</a><a href="internals.html">Parser internals</a></nav><div class="sidebar-bottom"><span class="version">v0.3.0</span><span>Apache-2.0</span><a href="https://rishikanthc.com/">A project by Rishikanth</a></div></aside>
+<main id="content"><div class="article-meta"><span>Reference</span><div class="article-tools"><a href="https://github.com/rishikanthc/zmd/blob/main/docs/site/content/compatibility.md">View source</a><details class="export-menu"><summary>Export this page <span aria-hidden="true">⌄</span></summary><div class="export-panel"><p>Same Markdown. Different formats.</p><a download href="downloads/compatibility.html"><span>HTML</span><span class="file-ext">.html</span></a><a download href="downloads/compatibility.docx"><span>Word / DOCX</span><span class="file-ext">.docx</span></a><a download href="downloads/compatibility.epub"><span>EPUB</span><span class="file-ext">.epub</span></a><a download href="downloads/compatibility.tex"><span>LaTeX source</span><span class="file-ext">.tex</span></a><a download href="downloads/compatibility.typ"><span>Typst source</span><span class="file-ext">.typ</span></a><a download href="downloads/compatibility.json"><span>JSON</span><span class="file-ext">.json</span></a><a download href="downloads/compatibility.md"><span>Markdown source</span><span class="file-ext">.md</span></a></div></details></div></div><article><section class="part" id="part1">
+<h1>Compatibility and limits</h1>
+<p>Choose the dialect your application requires, and test representative documents before switching parsers. Markdown extensions are not uniformly implemented across engines.</p>
+</section>
+<section id="s1">
+<h2 id="commonmark">CommonMark<a class="heading-anchor" href="#commonmark" aria-label="Link to CommonMark">#</a></h2>
+<p>The repository's published conformance result is 652/652 examples for CommonMark 0.31.2. This is a reported result, not a promise that every extension behaves identically to another engine.</p>
+</section>
+<section id="s2">
+<h2 id="extension-differences">Extension differences<a class="heading-anchor" href="#extension-differences" aria-label="Link to Extension differences">#</a></h2>
+<p>The README records these deliberate differences from the md4c extension fixtures:</p>
+<ul>
+<li>Table pipes inside code spans follow zmd's GitHub-oriented behavior.</li>
+<li>Bare-link boundaries differ in some permissive-autolink cases.</li>
+<li>A <code>$$</code> line is treated as a display math block.</li>
+<li>Wiki-link labels are not parsed for inline formatting.</li>
+</ul>
+<p>Use the <a href="https://github.com/rishikanthc/zmd#benchmarks">README conformance table</a> for the reported per-suite counts and benchmark methodology.</p>
+</section>
+<section id="s3">
+<h2 id="integration-limits">Integration limits<a class="heading-anchor" href="#integration-limits" aria-label="Link to Integration limits">#</a></h2>
+<ul>
+<li>Offsets are UTF-8 bytes. Convert them explicitly for UTF-16 APIs.</li>
+<li>Link titles are recovered from source rather than stored directly in the AST.</li>
+<li>Reference-label case folding covers Latin, Greek, and Cyrillic.</li>
+<li>Some edits require a full parse; nested containers limit incremental scope.</li>
+<li>The Swift package requires a local XCFramework build. The iOS slices have build checks but are not described as tested in a shipping iOS app.</li>
+</ul>
+</section>
+<section id="s4">
+<h2 id="export-limits">Export limits<a class="heading-anchor" href="#export-limits" aria-label="Link to Export limits">#</a></h2>
+<p>Not every Markdown construct has an equivalent in every format. Exporters return warnings for limitations; applications should inspect them. Math may require a rendering callback or an external compilation toolchain. HTML-specific widgets do not become interactive in DOCX or EPUB.</p>
+<p>This website's downloads demonstrate the generated files, but do not certify identical layout across every word processor or e-reader.</p>
+</section>
+<section id="s5">
+<h2 id="security-and-untrusted-input">Security and untrusted input<a class="heading-anchor" href="#security-and-untrusted-input" aria-label="Link to Security and untrusted input">#</a></h2>
+<p>Parser correctness and output safety are separate concerns. Decide whether your application permits raw HTML, external resources, custom URL schemes, or executable widgets. Apply sanitization and resource restrictions where the application needs them.</p>
+</section>
+<section id="s6">
+<h2 id="report-a-problem">Report a problem<a class="heading-anchor" href="#report-a-problem" aria-label="Link to Report a problem">#</a></h2>
+<p><a href="https://github.com/rishikanthc/zmd/issues">Open an issue</a> with a minimal Markdown input, the dialect and version, the expected result, and the actual output. For incremental-edit problems, include the original text and edit offsets as well.</p>
+</section>
+</article><div class="page-end"><span>Rendered with zmd</span><a href="https://github.com/rishikanthc/zmd/issues">Suggest an improvement</a></div><nav class="pager" aria-label="Adjacent pages"><a class="previous" href="customization.html"><span>Previous</span>Customizing exports</a><a class="next" href="exporter-api.html"><span>Next</span>Exporter API</a></nav><footer><span>zmd · Markdown, understood.</span><a href="https://rishikanthc.com/">rishikanthc.com</a></footer></main>
+<aside class="toc"><p class="nav-label">On this page</p><nav aria-label="On this page"><a class="toc-level-2" href="#commonmark">CommonMark</a><a class="toc-level-2" href="#extension-differences">Extension differences</a><a class="toc-level-2" href="#integration-limits">Integration limits</a><a class="toc-level-2" href="#export-limits">Export limits</a><a class="toc-level-2" href="#security-and-untrusted-input">Security and untrusted input</a><a class="toc-level-2" href="#report-a-problem">Report a problem</a></nav><div class="built-with"><span class="mini-mark">z</span><p>This page is Markdown,<br>rendered by zmd.</p><a href="exports.html">Explore the exporters</a></div></aside></div>
+</body></html>

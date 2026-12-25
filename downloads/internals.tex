@@ -1,0 +1,188 @@
+\documentclass[11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array,longtable,booktabs,multirow}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+\usepackage{etoolbox}
+\usepackage{xparse}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6\baselineskip plus 2pt}
+\setlistdepth{9}
+\renewlist{itemize}{itemize}{9}
+\setlist[itemize]{label=\textbullet}
+\renewlist{enumerate}{enumerate}{9}
+\setlist[enumerate]{label=\arabic*.}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+% ---- zmd hooks: a style defines these; unstyled, content passes through.
+\makeatletter
+\newcommand{\zmdDefineBlock}[3]{\csdef{zmd@block@#1@begin}{#2}\csdef{zmd@block@#1@end}{#3}}
+\newcommand{\zmdDefineSpan}[2]{\csdef{zmd@span@#1}##1{#2}}
+\NewDocumentEnvironment{zmdblock}{m o}
+  {\par\def\zmdtitle{#2}\IfNoValueT{#2}{\def\zmdtitle{}}\ifcsdef{zmd@block@#1@begin}{\csuse{zmd@block@#1@begin}}{}}
+  {\ifcsdef{zmd@block@#1@end}{\csuse{zmd@block@#1@end}}{}\par}
+\newcommand{\zmdspan}[2]{\ifcsdef{zmd@span@#1}{\csuse{zmd@span@#1}{#2}}{#2}}
+% \zmdnum{figure}{A1}: the next \caption or \section shows the resolved number.
+\newcommand{\zmdnum}[2]{\csdef{the#1}{#2}}
+\newcommand{\zmdstrike}[1]{\begingroup\setbox0\hbox{#1}\rlap{\rule[0.5ex]{\wd0}{0.4pt}}\box0\endgroup}
+\newsavebox{\zmd@img}
+\newcommand{\zmdgraphic}[2][]{\sbox{\zmd@img}{\includegraphics[#1]{#2}}%
+  \ifdim\wd\zmd@img>\linewidth\sbox{\zmd@img}{\resizebox{\linewidth}{!}{\usebox{\zmd@img}}}\fi
+  \ifdim\ht\zmd@img>.7\textheight\sbox{\zmd@img}{\resizebox{!}{.7\textheight}{\usebox{\zmd@img}}}\fi
+  \usebox{\zmd@img}}
+\newcommand{\zmdcaption}[2]{\par\smallskip{\small\textbf{#1.} #2}\par}
+\makeatother
+% callouts: a title line in a quote; styles redefine callout-<kind>
+\newcommand{\zmdcalloutdefault}[1]{\zmdDefineBlock{callout-#1}{\begin{quote}\textbf{\zmdtitle}\par}{\end{quote}}}
+\zmdcalloutdefault{note}\zmdcalloutdefault{tip}\zmdcalloutdefault{important}
+\zmdcalloutdefault{warning}\zmdcalloutdefault{caution}
+\title{Internals}
+\author{Rishikanth Chandrasekaran}
+\date{}
+\hypersetup{pdftitle={Internals}}
+\begin{document}
+\maketitle
+
+How the parser and incremental re-parse work. The README covers usage.
+
+\zmdnum{section}{01}\section{The node array}\label{s1}
+
+One array of 36-byte nodes in \textbf{pre-order}: a node's descendants follow it
+contiguously, its first child is the next element, and \texttt{next} links siblings.
+A full traversal is a loop; a subtree is an index range. No pointers, so the
+array crosses the C ABI zero-copy.
+
+\begin{Verbatim}[fontsize=\small]
+typedef struct ZmdNode {
+    uint16_t kind, flags;
+    uint32_t parent, next;        // ZMD_NONE = none
+    uint32_t off, len;            // content:  "bold"            heading text, link label …
+    uint32_t outer_off, outer_len;// outer:    "**bold**"        markup included
+    uint32_t aux_off, aux_len;    // URL, code info string, label, task box "[ ]"
+} ZmdNode;
+\end{Verbatim}
+
+\texttt{outer − content} is exactly the markup an editor dims. A task item's \texttt{aux}
+is its \texttt{[ ]} box, so toggling a checkbox is a one-byte edit at a known offset.
+Code/math/HTML blocks have one \texttt{text} child per line; code spans have one per
+line too, so wrapped content inside quotes and lists stays exact.
+
+Node kinds and flags: \href{https://github.com/rishikanthc/zmd/blob/main/include/zmd.h}{\texttt{include/zmd.h}} (C),
+\href{https://github.com/rishikanthc/zmd/blob/main/src/node.zig}{\texttt{src/node.zig}} (Zig), \href{https://github.com/rishikanthc/zmd/blob/main/Sources/Zmd/Node.swift}{\texttt{Sources/Zmd/Node.swift}} (Swift).
+
+\zmdnum{section}{02}\section{Parsing}\label{s2}
+
+Two phases, both linear:
+
+\begin{enumerate}
+\item \textbf{Blocks} (\texttt{src/syntax/block.zig}) — line by line, cmark-style: continue open
+containers, let code-like leaves take the line, open new blocks, add the
+rest to a paragraph. A column-aware line cursor consumes indentation
+incrementally (tabs split correctly) and caches its measurement, so nothing
+is rescanned per container. Leaves are materialized when they close, which
+keeps the scratch tree in pre-order. Nesting is capped at 96 containers.
+\item \textbf{Inlines} (\texttt{src/syntax/inline.zig}) — per paragraph, three passes:
+
+\begin{itemize}
+\tightlist
+\item \emph{scan}: skip plain text 16 bytes at a time (SIMD), record marks
+(delimiter runs, brackets) and resolve atoms on the spot (code spans,
+math, autolinks, raw HTML, entities, escapes, line breaks);
+\item \emph{resolve}: links via a bracket stack, emphasis via CommonMark's delimiter
+algorithm with \texttt{openers\_bottom};
+\item \emph{emit}: events in position order, gaps filled with text.
+\end{itemize}
+
+Nothing scans ahead for a closer: code spans and \texttt{\$} math pair through a
+precomputed "next run of this length" table, \texttt{\textbackslash{}(…\textbackslash{})}/comments/PIs use
+monotone finders, and every other look-ahead stops at a delimiter or line
+end.
+\end{enumerate}
+
+Emission writes block and inline nodes into one pre-order array; the HTML
+renderer is a single loop over it with an explicit stack.
+
+\zmdnum{section}{03}\section{Incremental editing}\label{s3}
+
+\texttt{Document.edit} (C: \texttt{zmd\_doc\_edit}, Swift: \texttt{replace}) re-parses only what an
+edit can have changed (\texttt{src/parser.zig}, contract in \texttt{src/incremental.zig}):
+
+\begin{itemize}
+\tightlist
+\item The block pass records \textbf{sync points}: places where everything before is
+final and everything after follows from the text after it plus a small
+state. \emph{Clean} points are line starts where only the document is open and
+nothing is being built. \emph{Item} points are where an item of a top-level
+list opens (the item before it closed), with the list's state. \emph{Line}
+points are line starts inside a top-level quote, \texttt{:::} div or footnote with
+nothing being built, with the container's state.
+\item An edit restarts at the last sync point before it (an item point only if
+its line is untouched: its marker is what made it an item), with the open
+list, quote, div or footnote restored. It stops at the first sync point
+after the edit that the old parse also had, in the same state and the same
+container. From there the old parse holds. An unclosed fence runs to the
+end of the file, as it should; a \texttt{---} under a paragraph reaches back to
+the paragraph's start, because inside a paragraph nothing is final.
+\item The re-parsed nodes replace the old ones. The nodes after them move: node
+indices by the change in count, offsets by the edit, each offset by where it
+points (a reference link's destination moves with its definition). The
+container around them gets its new length (and flags: a blank line between
+items makes a list loose).
+\item An edit within the frontmatter (its closing line included) re-parses just
+the frontmatter, if it still closes on the same line: it is its lines, and
+nothing after it depends on them.
+\item Two things aren't local and take a full parse: a link reference
+definition in the re-parsed region (any link may use it) and frontmatter
+that might be opening or closing.
+\end{itemize}
+
+Each edit reports a \textbf{change} (\texttt{ZmdChange} / \texttt{MarkdownChange}): the node
+slice and byte range it re-parsed, before and after, and the container it
+sits in. It is a run of whole sibling blocks (top-level blocks, or children
+of one top-level container); outside it only the document node's length,
+the container's length, flags and \texttt{next}, and the \texttt{next} link of the sibling
+before it differ from the old parse moved by the edit. An editor restyles
+\texttt{doc.nsRange(change.range)} (and the container's markup) and nothing else.
+
+\textbf{Cost of a keystroke} (\texttt{zig build bench-typing \&\& zig-out/bin/zmd-typing bench/corpus/*.md}: a word typed and backspaced a key at a time at 300 places,
+docma dialect, Apple M4 Pro). Median µs per keystroke, full re-parse →
+incremental:
+
+\begin{longtable}{llll}
+\toprule
+\textbf{corpus} & \textbf{20 KB} & \textbf{200 KB} & \textbf{whole file} \\
+\midrule
+\endhead
+real-docs & 23.9 → \textbf{1.0} & 268 → \textbf{8.6} & 1633 → \textbf{40.9} (756 KB) \\
+local & 28.9 → \textbf{1.3} & 309 → \textbf{10.3} & 7011 → \textbf{132} (4.1 MB) \\
+notes & 46.8 → \textbf{1.6} & 480 → \textbf{10.5} & 2550 → \textbf{51.4} (1 MB) \\
+prose & 8.4 → \textbf{0.6} & 97 → \textbf{3.8} & 516 → \textbf{16.8} (1 MB) \\
+inline & 104 → \textbf{3.5} & 1116 → \textbf{21.9} & 6280 → \textbf{104} (1 MB) \\
+one long list & 75 → \textbf{2.3} & 798 → \textbf{21.5} (219 KB) &  \\
+\bottomrule
+\end{longtable}
+
+Over 99\% of keystrokes re-parse incrementally, typically 0.01–6\% of the
+text. What remains at large sizes is moving the nodes after the edit, a
+linear memory pass that doesn't parse anything.
+
+\textbf{Checked against full parses.} \texttt{zig build fuzz-edit \&\& zig-out/bin/zmd-fuzz-edit SECONDS SEED corpus/*.md} runs random editing sessions (typing, deleting,
+pasted Markdown tokens, random bytes, split \texttt{\textbackslash{}r\textbackslash{}n} and UTF-8) and after every
+edit compares the nodes, the clean points, the top-level index and the link
+definitions with a full parse, and checks the change report. A third of
+its documents are made of lists, quotes, divs and footnotes. A 5 × 2-minute
+run (110 million edits) is clean. In debug builds \texttt{Document} does the same
+check itself after every incremental edit. \texttt{zmd-repro-edit} replays a
+failure.
+\end{document}

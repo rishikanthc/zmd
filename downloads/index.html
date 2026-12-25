@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Markdown engine for developers</title>
+</head>
+<body>
+<header class="title-block">
+<h1 class="title">A Markdown engine for developers</h1>
+<p class="author">Rishikanth Chandrasekaran</p>
+</header>
+<main>
+<p>zmd parses Markdown into a source-mapped syntax tree, updates documents as you edit, and exports resolved content to six formats. It is written in Zig, with C and Swift bindings for application developers.</p>
+<section id="s1">
+<h2><span class="secno">01</span> What zmd does</h2>
+<p>Use the parser when you need to understand a document. Use a live document when you need to edit it. Use the resolved document and exporters when you need to publish it.</p>
+<table>
+<thead>
+<tr><th>Layer</th><th>What it gives you</th></tr>
+</thead>
+<tbody>
+<tr><td>Parser</td><td>A flat AST, content ranges, and markup ranges in UTF-8 bytes</td></tr>
+<tr><td>Live document</td><td>Incremental edits and a report of the affected range</td></tr>
+<tr><td>Resolved document</td><td>Shared numbering, cross-references, citations, and table structure</td></tr>
+<tr><td>Exporters</td><td>HTML, LaTeX, Typst, JSON, EPUB, and DOCX</td></tr>
+</tbody>
+</table>
+<p>The layers can be used independently. A text editor does not need to use the export pipeline, and an export tool does not need to keep a live document.</p>
+</section>
+<section id="s2">
+<h2><span class="secno">02</span> Start with your use case</h2>
+<ul>
+<li><strong>Build an editor.</strong> Read <a href="https://rishikanthc.com/apps/zmd/parsing.html">Parsing and editing</a> for source ranges and incremental updates.</li>
+<li><strong>Publish a document.</strong> Read <a href="https://rishikanthc.com/apps/zmd/exports.html">Exporting documents</a> for the six formats and their trade-offs.</li>
+<li><strong>Control the output.</strong> Read <a href="https://rishikanthc.com/apps/zmd/customization.html">Customizing exports</a> for renderer hooks and styling.</li>
+<li><strong>Try the command line.</strong> Follow <a href="https://rishikanthc.com/apps/zmd/getting-started.html">Getting started</a> to install and convert your first file.</li>
+</ul>
+</section>
+<section id="s3">
+<h2><span class="secno">03</span> See it in use</h2>
+<p><a href="https://mdpad.ink/">mdpad</a> is a working application demonstrating live editing, live preview, formatting, and incremental parsing. It is the editing showcase; it does not demonstrate export.</p>
+<p>This documentation is the export showcase. The article you are reading is Markdown rendered by zmd. Open <strong>Export this page</strong> above to download that same source as HTML, DOCX, EPUB, LaTeX, Typst, or JSON. The website navigation is added separately and stays out of those exports.</p>
+<div class="note">
+<p>This note is rendered by a custom HTML container hook. Its content is ordinary Markdown; the documentation renderer supplies the presentation. <a href="https://rishikanthc.com/apps/zmd/customization.html">See how it works</a>.</p>
+</div>
+</section>
+<section id="s4">
+<h2><span class="secno">04</span> Syntax and compatibility</h2>
+<p>zmd supports CommonMark and selected GitHub Flavored Markdown extensions, with opt-in math, wiki links, callouts, frontmatter, footnotes, and the structural docma dialect.</p>
+<p>The repository reports 652/652 examples for CommonMark 0.31.2. Extension behavior has deliberate differences, so consult the <a href="https://rishikanthc.com/apps/zmd/compatibility.html">compatibility notes</a> before replacing an existing parser.</p>
+</section>
+<section id="s5">
+<h2><span class="secno">05</span> Project status</h2>
+<p>zmd is an Apache-2.0 open-source project maintained by <a href="https://rishikanthc.com/">Rishikanth Chandrasekaran</a>. It is currently pre-1.0: pin a release when integrating it, and review changes before upgrading.</p>
+<p>The project includes automated tests on Linux and macOS, C API tests, template parity tests, and incremental-edit fuzz checks. <a href="https://github.com/rishikanthc/zmd">Browse the source</a> or <a href="https://github.com/rishikanthc/zmd/issues">report an issue</a>.</p>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internals</title>
+</head>
+<body>
+<header class="title-block">
+<h1 class="title">Internals</h1>
+<p class="author">Rishikanth Chandrasekaran</p>
+</header>
+<main>
+<p>How the parser and incremental re-parse work. The README covers usage.</p>
+<section id="s1">
+<h2><span class="secno">01</span> The node array</h2>
+<p>One array of 36-byte nodes in <strong>pre-order</strong>: a node's descendants follow it
+contiguously, its first child is the next element, and <code>next</code> links siblings.
+A full traversal is a loop; a subtree is an index range. No pointers, so the
+array crosses the C ABI zero-copy.</p>
+<pre><code class="language-c">typedef struct ZmdNode {
+    uint16_t kind, flags;
+    uint32_t parent, next;        // ZMD_NONE = none
+    uint32_t off, len;            // content:  &quot;bold&quot;            heading text, link label …
+    uint32_t outer_off, outer_len;// outer:    &quot;**bold**&quot;        markup included
+    uint32_t aux_off, aux_len;    // URL, code info string, label, task box &quot;[ ]&quot;
+} ZmdNode;
+</code></pre>
+<p><code>outer − content</code> is exactly the markup an editor dims. A task item's <code>aux</code>
+is its <code>[ ]</code> box, so toggling a checkbox is a one-byte edit at a known offset.
+Code/math/HTML blocks have one <code>text</code> child per line; code spans have one per
+line too, so wrapped content inside quotes and lists stays exact.</p>
+<p>Node kinds and flags: <a href="https://github.com/rishikanthc/zmd/blob/main/include/zmd.h"><code>include/zmd.h</code></a> (C),
+<a href="https://github.com/rishikanthc/zmd/blob/main/src/node.zig"><code>src/node.zig</code></a> (Zig), <a href="https://github.com/rishikanthc/zmd/blob/main/Sources/Zmd/Node.swift"><code>Sources/Zmd/Node.swift</code></a> (Swift).</p>
+</section>
+<section id="s2">
+<h2><span class="secno">02</span> Parsing</h2>
+<p>Two phases, both linear:</p>
+<ol>
+<li>
+<p><strong>Blocks</strong> (<code>src/syntax/block.zig</code>) — line by line, cmark-style: continue open
+containers, let code-like leaves take the line, open new blocks, add the
+rest to a paragraph. A column-aware line cursor consumes indentation
+incrementally (tabs split correctly) and caches its measurement, so nothing
+is rescanned per container. Leaves are materialized when they close, which
+keeps the scratch tree in pre-order. Nesting is capped at 96 containers.</p>
+</li>
+<li>
+<p><strong>Inlines</strong> (<code>src/syntax/inline.zig</code>) — per paragraph, three passes:</p>
+<ul>
+<li><em>scan</em>: skip plain text 16 bytes at a time (SIMD), record marks
+(delimiter runs, brackets) and resolve atoms on the spot (code spans,
+math, autolinks, raw HTML, entities, escapes, line breaks);</li>
+<li><em>resolve</em>: links via a bracket stack, emphasis via CommonMark's delimiter
+algorithm with <code>openers_bottom</code>;</li>
+<li><em>emit</em>: events in position order, gaps filled with text.</li>
+</ul>
+<p>Nothing scans ahead for a closer: code spans and <code>$</code> math pair through a
+precomputed &quot;next run of this length&quot; table, <code>\(…\)</code>/comments/PIs use
+monotone finders, and every other look-ahead stops at a delimiter or line
+end.</p>
+</li>
+</ol>
+<p>Emission writes block and inline nodes into one pre-order array; the HTML
+renderer is a single loop over it with an explicit stack.</p>
+</section>
+<section id="s3">
+<h2><span class="secno">03</span> Incremental editing</h2>
+<p><code>Document.edit</code> (C: <code>zmd_doc_edit</code>, Swift: <code>replace</code>) re-parses only what an
+edit can have changed (<code>src/parser.zig</code>, contract in <code>src/incremental.zig</code>):</p>
+<ul>
+<li>The block pass records <strong>sync points</strong>: places where everything before is
+final and everything after follows from the text after it plus a small
+state. <em>Clean</em> points are line starts where only the document is open and
+nothing is being built. <em>Item</em> points are where an item of a top-level
+list opens (the item before it closed), with the list's state. <em>Line</em>
+points are line starts inside a top-level quote, <code>:::</code> div or footnote with
+nothing being built, with the container's state.</li>
+<li>An edit restarts at the last sync point before it (an item point only if
+its line is untouched: its marker is what made it an item), with the open
+list, quote, div or footnote restored. It stops at the first sync point
+after the edit that the old parse also had, in the same state and the same
+container. From there the old parse holds. An unclosed fence runs to the
+end of the file, as it should; a <code>---</code> under a paragraph reaches back to
+the paragraph's start, because inside a paragraph nothing is final.</li>
+<li>The re-parsed nodes replace the old ones. The nodes after them move: node
+indices by the change in count, offsets by the edit, each offset by where it
+points (a reference link's destination moves with its definition). The
+container around them gets its new length (and flags: a blank line between
+items makes a list loose).</li>
+<li>An edit within the frontmatter (its closing line included) re-parses just
+the frontmatter, if it still closes on the same line: it is its lines, and
+nothing after it depends on them.</li>
+<li>Two things aren't local and take a full parse: a link reference
+definition in the re-parsed region (any link may use it) and frontmatter
+that might be opening or closing.</li>
+</ul>
+<p>Each edit reports a <strong>change</strong> (<code>ZmdChange</code> / <code>MarkdownChange</code>): the node
+slice and byte range it re-parsed, before and after, and the container it
+sits in. It is a run of whole sibling blocks (top-level blocks, or children
+of one top-level container); outside it only the document node's length,
+the container's length, flags and <code>next</code>, and the <code>next</code> link of the sibling
+before it differ from the old parse moved by the edit. An editor restyles
+<code>doc.nsRange(change.range)</code> (and the container's markup) and nothing else.</p>
+<p><strong>Cost of a keystroke</strong> (<code>zig build bench-typing &amp;&amp; zig-out/bin/zmd-typing bench/corpus/*.md</code>: a word typed and backspaced a key at a time at 300 places,
+docma dialect, Apple M4 Pro). Median µs per keystroke, full re-parse →
+incremental:</p>
+<table>
+<thead>
+<tr><th>corpus</th><th>20 KB</th><th>200 KB</th><th>whole file</th></tr>
+</thead>
+<tbody>
+<tr><td>real-docs</td><td>23.9 → <strong>1.0</strong></td><td>268 → <strong>8.6</strong></td><td>1633 → <strong>40.9</strong> (756 KB)</td></tr>
+<tr><td>local</td><td>28.9 → <strong>1.3</strong></td><td>309 → <strong>10.3</strong></td><td>7011 → <strong>132</strong> (4.1 MB)</td></tr>
+<tr><td>notes</td><td>46.8 → <strong>1.6</strong></td><td>480 → <strong>10.5</strong></td><td>2550 → <strong>51.4</strong> (1 MB)</td></tr>
+<tr><td>prose</td><td>8.4 → <strong>0.6</strong></td><td>97 → <strong>3.8</strong></td><td>516 → <strong>16.8</strong> (1 MB)</td></tr>
+<tr><td>inline</td><td>104 → <strong>3.5</strong></td><td>1116 → <strong>21.9</strong></td><td>6280 → <strong>104</strong> (1 MB)</td></tr>
+<tr><td>one long list</td><td>75 → <strong>2.3</strong></td><td>798 → <strong>21.5</strong> (219 KB)</td><td></td></tr>
+</tbody>
+</table>
+<p>Over 99% of keystrokes re-parse incrementally, typically 0.01–6% of the
+text. What remains at large sizes is moving the nodes after the edit, a
+linear memory pass that doesn't parse anything.</p>
+<p><strong>Checked against full parses.</strong> <code>zig build fuzz-edit &amp;&amp; zig-out/bin/zmd-fuzz-edit SECONDS SEED corpus/*.md</code> runs random editing sessions (typing, deleting,
+pasted Markdown tokens, random bytes, split <code>\r\n</code> and UTF-8) and after every
+edit compares the nodes, the clean points, the top-level index and the link
+definitions with a full parse, and checks the change report. A third of
+its documents are made of lists, quotes, divs and footnotes. A 5 × 2-minute
+run (110 million edits) is clean. In debug builds <code>Document</code> does the same
+check itself after every incremental edit. <code>zmd-repro-edit</code> replays a
+failure.</p>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,108 @@
+\documentclass[11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array,longtable,booktabs,multirow}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+\usepackage{etoolbox}
+\usepackage{xparse}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6\baselineskip plus 2pt}
+\setlistdepth{9}
+\renewlist{itemize}{itemize}{9}
+\setlist[itemize]{label=\textbullet}
+\renewlist{enumerate}{enumerate}{9}
+\setlist[enumerate]{label=\arabic*.}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+% ---- zmd hooks: a style defines these; unstyled, content passes through.
+\makeatletter
+\newcommand{\zmdDefineBlock}[3]{\csdef{zmd@block@#1@begin}{#2}\csdef{zmd@block@#1@end}{#3}}
+\newcommand{\zmdDefineSpan}[2]{\csdef{zmd@span@#1}##1{#2}}
+\NewDocumentEnvironment{zmdblock}{m o}
+  {\par\def\zmdtitle{#2}\IfNoValueT{#2}{\def\zmdtitle{}}\ifcsdef{zmd@block@#1@begin}{\csuse{zmd@block@#1@begin}}{}}
+  {\ifcsdef{zmd@block@#1@end}{\csuse{zmd@block@#1@end}}{}\par}
+\newcommand{\zmdspan}[2]{\ifcsdef{zmd@span@#1}{\csuse{zmd@span@#1}{#2}}{#2}}
+% \zmdnum{figure}{A1}: the next \caption or \section shows the resolved number.
+\newcommand{\zmdnum}[2]{\csdef{the#1}{#2}}
+\newcommand{\zmdstrike}[1]{\begingroup\setbox0\hbox{#1}\rlap{\rule[0.5ex]{\wd0}{0.4pt}}\box0\endgroup}
+\newsavebox{\zmd@img}
+\newcommand{\zmdgraphic}[2][]{\sbox{\zmd@img}{\includegraphics[#1]{#2}}%
+  \ifdim\wd\zmd@img>\linewidth\sbox{\zmd@img}{\resizebox{\linewidth}{!}{\usebox{\zmd@img}}}\fi
+  \ifdim\ht\zmd@img>.7\textheight\sbox{\zmd@img}{\resizebox{!}{.7\textheight}{\usebox{\zmd@img}}}\fi
+  \usebox{\zmd@img}}
+\newcommand{\zmdcaption}[2]{\par\smallskip{\small\textbf{#1.} #2}\par}
+\makeatother
+% callouts: a title line in a quote; styles redefine callout-<kind>
+\newcommand{\zmdcalloutdefault}[1]{\zmdDefineBlock{callout-#1}{\begin{quote}\textbf{\zmdtitle}\par}{\end{quote}}}
+\zmdcalloutdefault{note}\zmdcalloutdefault{tip}\zmdcalloutdefault{important}
+\zmdcalloutdefault{warning}\zmdcalloutdefault{caution}
+\title{A Markdown engine for developers}
+\author{Rishikanth Chandrasekaran}
+\date{}
+\hypersetup{pdftitle={A Markdown engine for developers}}
+\begin{document}
+\maketitle
+
+zmd parses Markdown into a source-mapped syntax tree, updates documents as you edit, and exports resolved content to six formats. It is written in Zig, with C and Swift bindings for application developers.
+
+\zmdnum{section}{01}\section{What zmd does}\label{s1}
+
+Use the parser when you need to understand a document. Use a live document when you need to edit it. Use the resolved document and exporters when you need to publish it.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.250\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.750\linewidth-2\tabcolsep\relax}}
+\toprule
+\textbf{Layer} & \textbf{What it gives you} \\
+\midrule
+\endhead
+Parser & A flat AST, content ranges, and markup ranges in UTF-8 bytes \\
+Live document & Incremental edits and a report of the affected range \\
+Resolved document & Shared numbering, cross-references, citations, and table structure \\
+Exporters & HTML, LaTeX, Typst, JSON, EPUB, and DOCX \\
+\bottomrule
+\end{longtable}
+
+The layers can be used independently. A text editor does not need to use the export pipeline, and an export tool does not need to keep a live document.
+
+\zmdnum{section}{02}\section{Start with your use case}\label{s2}
+
+\begin{itemize}
+\tightlist
+\item \textbf{Build an editor.} Read \href{https://rishikanthc.com/apps/zmd/parsing.html}{Parsing and editing} for source ranges and incremental updates.
+\item \textbf{Publish a document.} Read \href{https://rishikanthc.com/apps/zmd/exports.html}{Exporting documents} for the six formats and their trade-offs.
+\item \textbf{Control the output.} Read \href{https://rishikanthc.com/apps/zmd/customization.html}{Customizing exports} for renderer hooks and styling.
+\item \textbf{Try the command line.} Follow \href{https://rishikanthc.com/apps/zmd/getting-started.html}{Getting started} to install and convert your first file.
+\end{itemize}
+
+\zmdnum{section}{03}\section{See it in use}\label{s3}
+
+\href{https://mdpad.ink/}{mdpad} is a working application demonstrating live editing, live preview, formatting, and incremental parsing. It is the editing showcase; it does not demonstrate export.
+
+This documentation is the export showcase. The article you are reading is Markdown rendered by zmd. Open \textbf{Export this page} above to download that same source as HTML, DOCX, EPUB, LaTeX, Typst, or JSON. The website navigation is added separately and stays out of those exports.
+
+\begin{zmdblock}{note}
+This note is rendered by a custom HTML container hook. Its content is ordinary Markdown; the documentation renderer supplies the presentation. \href{https://rishikanthc.com/apps/zmd/customization.html}{See how it works}.
+\end{zmdblock}
+
+\zmdnum{section}{04}\section{Syntax and compatibility}\label{s4}
+
+zmd supports CommonMark and selected GitHub Flavored Markdown extensions, with opt-in math, wiki links, callouts, frontmatter, footnotes, and the structural docma dialect.
+
+The repository reports 652/652 examples for CommonMark 0.31.2. Extension behavior has deliberate differences, so consult the \href{https://rishikanthc.com/apps/zmd/compatibility.html}{compatibility notes} before replacing an existing parser.
+
+\zmdnum{section}{05}\section{Project status}\label{s5}
+
+zmd is an Apache-2.0 open-source project maintained by \href{https://rishikanthc.com/}{Rishikanth Chandrasekaran}. It is currently pre-1.0: pin a release when integrating it, and review changes before upgrading.
+
+The project includes automated tests on Linux and macOS, C API tests, template parity tests, and incremental-edit fuzz checks. \href{https://github.com/rishikanthc/zmd}{Browse the source} or \href{https://github.com/rishikanthc/zmd/issues}{report an issue}.
+\end{document}

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started</title>
+</head>
+<body>
+<header class="title-block">
+<h1 class="title">Getting started</h1>
+<p class="author">Rishikanth Chandrasekaran</p>
+</header>
+<main>
+<p>Install the command-line tool, convert a document, then choose the integration that fits your application.</p>
+<section id="s1">
+<h2><span class="secno">01</span> Install</h2>
+<p>On macOS or Linux, install from the Homebrew tap:</p>
+<pre><code class="language-sh">brew install rishikanthc/tap/zmd
+zmd --version
+</code></pre>
+<p>This installs the <code>zmd</code> executable, <code>libzmd.a</code>, and the C headers. Release archives are also available from <a href="https://github.com/rishikanthc/zmd/releases">GitHub Releases</a>.</p>
+</section>
+<section id="s2">
+<h2><span class="secno">02</span> Convert your first document</h2>
+<p>Create a small Markdown file:</p>
+<pre><code class="language-sh">printf '# Hello from zmd\n\nOne source, many formats.\n' &gt; hello.md
+zmd hello.md
+</code></pre>
+<p>Without <code>--to</code>, zmd prints an HTML fragment using the GFM parser. With <code>--to</code>, it builds a resolved document using the docma dialect and runs an exporter:</p>
+<pre><code class="language-sh">zmd --to html hello.md &gt; hello.html
+zmd --to docx hello.md &gt; hello.docx
+zmd --to epub hello.md &gt; hello.epub
+</code></pre>
+<div class="note">
+<p>DOCX and EPUB output is binary. Redirect it to a file instead of printing it to your terminal.</p>
+</div>
+</section>
+<section id="s3">
+<h2><span class="secno">03</span> Build from source</h2>
+<p>The CI and release workflows use Zig 0.17.1. The package declares a minimum of <code>0.17.0-dev.2264+230c63650</code>; use the CI version for a reproducible starting point.</p>
+<pre><code class="language-sh">git clone https://github.com/rishikanthc/zmd.git
+cd zmd
+zig build
+zig build test
+</code></pre>
+<p>The build writes the command-line tool to <code>zig-out/bin/zmd</code>, the library to <code>zig-out/lib/</code>, and headers to <code>zig-out/include/</code>.</p>
+<p><code>zig build -Dtemplates=false</code> excludes the template engine and PCRE2 from the static library. The command-line tool still includes its template command.</p>
+</section>
+<section id="s4">
+<h2><span class="secno">04</span> Use from Zig</h2>
+<p>Add the package, then import its public module in your build:</p>
+<pre><code class="language-sh">zig fetch --save git+https://github.com/rishikanthc/zmd
+</code></pre>
+<pre><code class="language-zig">const zmd = b.dependency(&quot;zmd&quot;, .{
+    .target = target,
+    .optimize = optimize,
+});
+exe.root_module.addImport(&quot;zmd&quot;, zmd.module(&quot;zmd&quot;));
+</code></pre>
+<p>For an application release, pin the dependency to a specific tag or commit rather than following the default branch.</p>
+</section>
+<section id="s5">
+<h2><span class="secno">05</span> Use from C</h2>
+<p>Include <code>zmd.h</code> and link <code>libzmd.a</code> with your application's C runtime. A minimal document lifecycle looks like this:</p>
+<pre><code class="language-c">ZmdDoc *doc = zmd_doc_new(ZMD_OPT_GFM);
+if (!doc) return;
+if (zmd_doc_set_text(doc, text, len) == ZMD_OK) {
+    char *html = zmd_doc_render_html(doc, NULL);
+    if (html) zmd_free(html);
+}
+zmd_doc_free(doc);
+</code></pre>
+<p>The header documents the available types and functions. Keep ownership explicit: free rendered strings with <code>zmd_free</code> and documents with <code>zmd_doc_free</code>.</p>
+</section>
+<section id="s6">
+<h2><span class="secno">06</span> Use from Swift</h2>
+<p>The Swift wrapper currently references a locally built XCFramework. Build it before running the package:</p>
+<pre><code class="language-sh">scripts/make-xcframework.sh
+swift build
+swift test
+</code></pre>
+<p>See the <a href="https://github.com/rishikanthc/zmd/tree/main/Sources/Zmd">Swift examples in the repository</a> for editing, resolved documents, templates, and canvases. A prebuilt Swift package distribution is not currently part of the installation flow.</p>
+</section>
+</main>
+</body>
+</html>

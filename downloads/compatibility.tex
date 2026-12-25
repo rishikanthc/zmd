@@ -1,0 +1,101 @@
+\documentclass[11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array,longtable,booktabs,multirow}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+\usepackage{etoolbox}
+\usepackage{xparse}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6\baselineskip plus 2pt}
+\setlistdepth{9}
+\renewlist{itemize}{itemize}{9}
+\setlist[itemize]{label=\textbullet}
+\renewlist{enumerate}{enumerate}{9}
+\setlist[enumerate]{label=\arabic*.}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+% ---- zmd hooks: a style defines these; unstyled, content passes through.
+\makeatletter
+\newcommand{\zmdDefineBlock}[3]{\csdef{zmd@block@#1@begin}{#2}\csdef{zmd@block@#1@end}{#3}}
+\newcommand{\zmdDefineSpan}[2]{\csdef{zmd@span@#1}##1{#2}}
+\NewDocumentEnvironment{zmdblock}{m o}
+  {\par\def\zmdtitle{#2}\IfNoValueT{#2}{\def\zmdtitle{}}\ifcsdef{zmd@block@#1@begin}{\csuse{zmd@block@#1@begin}}{}}
+  {\ifcsdef{zmd@block@#1@end}{\csuse{zmd@block@#1@end}}{}\par}
+\newcommand{\zmdspan}[2]{\ifcsdef{zmd@span@#1}{\csuse{zmd@span@#1}{#2}}{#2}}
+% \zmdnum{figure}{A1}: the next \caption or \section shows the resolved number.
+\newcommand{\zmdnum}[2]{\csdef{the#1}{#2}}
+\newcommand{\zmdstrike}[1]{\begingroup\setbox0\hbox{#1}\rlap{\rule[0.5ex]{\wd0}{0.4pt}}\box0\endgroup}
+\newsavebox{\zmd@img}
+\newcommand{\zmdgraphic}[2][]{\sbox{\zmd@img}{\includegraphics[#1]{#2}}%
+  \ifdim\wd\zmd@img>\linewidth\sbox{\zmd@img}{\resizebox{\linewidth}{!}{\usebox{\zmd@img}}}\fi
+  \ifdim\ht\zmd@img>.7\textheight\sbox{\zmd@img}{\resizebox{!}{.7\textheight}{\usebox{\zmd@img}}}\fi
+  \usebox{\zmd@img}}
+\newcommand{\zmdcaption}[2]{\par\smallskip{\small\textbf{#1.} #2}\par}
+\makeatother
+% callouts: a title line in a quote; styles redefine callout-<kind>
+\newcommand{\zmdcalloutdefault}[1]{\zmdDefineBlock{callout-#1}{\begin{quote}\textbf{\zmdtitle}\par}{\end{quote}}}
+\zmdcalloutdefault{note}\zmdcalloutdefault{tip}\zmdcalloutdefault{important}
+\zmdcalloutdefault{warning}\zmdcalloutdefault{caution}
+\title{Compatibility and limits}
+\author{Rishikanth Chandrasekaran}
+\date{}
+\hypersetup{pdftitle={Compatibility and limits}}
+\begin{document}
+\maketitle
+
+Choose the dialect your application requires, and test representative documents before switching parsers. Markdown extensions are not uniformly implemented across engines.
+
+\zmdnum{section}{01}\section{CommonMark}\label{s1}
+
+The repository's published conformance result is 652/652 examples for CommonMark 0.31.2. This is a reported result, not a promise that every extension behaves identically to another engine.
+
+\zmdnum{section}{02}\section{Extension differences}\label{s2}
+
+The README records these deliberate differences from the md4c extension fixtures:
+
+\begin{itemize}
+\tightlist
+\item Table pipes inside code spans follow zmd's GitHub-oriented behavior.
+\item Bare-link boundaries differ in some permissive-autolink cases.
+\item A \texttt{\$\$} line is treated as a display math block.
+\item Wiki-link labels are not parsed for inline formatting.
+\end{itemize}
+
+Use the \href{https://github.com/rishikanthc/zmd\#benchmarks}{README conformance table} for the reported per-suite counts and benchmark methodology.
+
+\zmdnum{section}{03}\section{Integration limits}\label{s3}
+
+\begin{itemize}
+\tightlist
+\item Offsets are UTF-8 bytes. Convert them explicitly for UTF-16 APIs.
+\item Link titles are recovered from source rather than stored directly in the AST.
+\item Reference-label case folding covers Latin, Greek, and Cyrillic.
+\item Some edits require a full parse; nested containers limit incremental scope.
+\item The Swift package requires a local XCFramework build. The iOS slices have build checks but are not described as tested in a shipping iOS app.
+\end{itemize}
+
+\zmdnum{section}{04}\section{Export limits}\label{s4}
+
+Not every Markdown construct has an equivalent in every format. Exporters return warnings for limitations; applications should inspect them. Math may require a rendering callback or an external compilation toolchain. HTML-specific widgets do not become interactive in DOCX or EPUB.
+
+This website's downloads demonstrate the generated files, but do not certify identical layout across every word processor or e-reader.
+
+\zmdnum{section}{05}\section{Security and untrusted input}\label{s5}
+
+Parser correctness and output safety are separate concerns. Decide whether your application permits raw HTML, external resources, custom URL schemes, or executable widgets. Apply sanitization and resource restrictions where the application needs them.
+
+\zmdnum{section}{06}\section{Report a problem}\label{s6}
+
+\href{https://github.com/rishikanthc/zmd/issues}{Open an issue} with a minimal Markdown input, the dialect and version, the expected result, and the actual output. For incremental-edit problems, include the original text and edit offsets as well.
+\end{document}

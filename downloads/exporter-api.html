@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exporters</title>
+</head>
+<body>
+<header class="title-block">
+<h1 class="title">Exporters</h1>
+<p class="author">Rishikanth Chandrasekaran</p>
+</header>
+<main>
+<p>An exporter turns a resolved document (<code>zmd.Doc</code>) into one output format.
+zmd has six: <code>html</code>, <code>latex</code>, <code>typst</code>, <code>json</code>, <code>epub</code> and <code>docx</code>. This page
+is the contract they share, and a guide to extending them or adding a new one.</p>
+<section id="s1">
+<h2><span class="secno">01</span> The contract</h2>
+<pre><code class="language-zig">pub fn render(arena: Allocator, d: *const Doc, opts: Options) !core.Output
+// Output = { bytes, warnings }   (the document's warnings first, then the export's)
+</code></pre>
+<ul>
+<li><strong>Pure.</strong> No I/O. Anything that needs the world (KaTeX, image sizes, a
+site's URL layout) comes in through <code>Options</code> as a callback:
+<code>core.UrlResolver</code> or <code>core.MathRenderer</code>.</li>
+<li><strong>Read the <code>Doc</code>; don't re-derive it.</strong> Numbers, ids, labels, captions,
+notes, citations and table grids are resolved once, in <code>doc/</code>. An exporter
+that numbers sections itself will disagree with the others. <code>d.info[i]</code>
+sits beside <code>d.nodes[i]</code>.</li>
+<li><strong>Vanilla.</strong> Map each construct to the plainest form that means it in the
+format. Leave the look to a style layer.</li>
+<li><strong>Every construct has a rendering.</strong> An unknown <code>::: name</code> container gets
+the format's generic container (<code>&lt;div class=&quot;name&quot;&gt;</code>, <code>zmdblock{name}</code>).
+Something the format can't carry (raw HTML in LaTeX, an SVG image in
+LaTeX) becomes a warning, never a silent drop.</li>
+<li><strong>Raw blocks:</strong> a <code>```{=format}</code> block is passed through by the
+exporter of that format and left out by the others (Pandoc's convention).</li>
+</ul>
+</section>
+<section id="s2">
+<h2><span class="secno">02</span> Writers and extensions</h2>
+<p>Each format has a <code>Writer</code> with two entry points per node class:</p>
+<table>
+<thead>
+<tr><th>call</th><th>does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>w.block(i)</code></td><td>offers block <code>i</code> to the extensions, else <code>w.defaultBlock(i)</code></td></tr>
+<tr><td><code>w.inlineNode(i)</code></td><td>the same for an inline</td></tr>
+<tr><td><code>w.blocks(i)</code> / <code>w.inlines(i)</code></td><td>the children of <code>i</code>, each through <code>block</code>/<code>inlineNode</code></td></tr>
+<tr><td><code>w.defaultBlock(i)</code></td><td>the vanilla rendering, <em>without</em> consulting extensions</td></tr>
+<tr><td><code>w.document()</code></td><td>an extension's frame, else the vanilla one (<code>standalone</code>)</td></tr>
+</tbody>
+</table>
+<p>An <code>Extension</code> (<code>core.Extension(Writer)</code>) sets only the hooks it needs:</p>
+<pre><code class="language-zig">.{
+    .ctx = &amp;state,                                  // passed back to every hook
+    .containers = &amp;.{ .{ .name = &quot;card&quot;, .render = card } },
+    .block = block,       // fn (ctx, w, i) !bool : true = handled
+    .@&quot;inline&quot; = inl,     // fn (ctx, w, i) !bool
+    .document = frame,    // fn (ctx, w) !bool    : the page / preamble
+}
+</code></pre>
+<p>Extensions are consulted in order, and the first that handles a node wins.
+Within one extension, a matching container comes before <code>block</code>. Three
+patterns cover almost everything:</p>
+<ul>
+<li><strong>Replace:</strong> render the node yourself and return <code>true</code>.</li>
+<li><strong>Wrap:</strong> write something, call <code>w.defaultBlock(i)</code>, write something,
+and return <code>true</code>.</li>
+<li><strong>Decline:</strong> return <code>false</code> for nodes you don't style.</li>
+</ul>
+<p>Never call <code>w.block(i)</code> on the node you're handling. That re-enters your
+own hook. Call <code>w.defaultBlock(i)</code> for the node and <code>w.blocks(i)</code> for its
+children.</p>
+</section>
+<section id="s3">
+<h2><span class="secno">03</span> Styling LaTeX</h2>
+<p>The LaTeX exporter writes hook macros where the HTML exporter writes a class.
+A style is a <code>.sty</code> that defines them:</p>
+<table>
+<thead>
+<tr><th>Markdown</th><th>LaTeX</th><th>style it with</th></tr>
+</thead>
+<tbody>
+<tr><td><code>::: name {title=T}</code></td><td><code>\begin{zmdblock}{name}[T] … \end{zmdblock}</code></td><td><code>\zmdDefineBlock{name}{begin}{end}</code></td></tr>
+<tr><td><code>[text]{.cls}</code></td><td><code>\zmdspan{cls}{text}</code></td><td><code>\zmdDefineSpan{cls}{… #1 …}</code></td></tr>
+<tr><td><code>&gt; [!TIP] Title</code></td><td><code>\begin{zmdblock}{callout-tip}[Title]</code></td><td><code>\zmdDefineBlock{callout-tip}{…}{…}</code></td></tr>
+</tbody>
+</table>
+<p>Inside a block's begin code, <code>\zmdtitle</code> is its title. An undefined block
+is just its content, and an undefined span is just its text, so a document
+always compiles and a style only adds.</p>
+<p>Tight lists open with <code>\tightlist</code> (as in Pandoc), so a style decides
+what &quot;tight&quot; means. Images go through <code>\zmdgraphic</code>, which scales them
+down to the line width and to 70% of the page height.</p>
+<p><strong>Raw blocks for other formats</strong> (<code>```{=svg}</code>, HTML blocks) go to
+<code>Options.raw</code>, a <code>core.RawConverter</code>. It may turn a block into a file to
+include (an SVG diagram rendered to PDF, say) or return null to leave
+it out, with a warning. Without a converter, the block is left out with a
+warning; nothing is dropped silently.</p>
+<p>Numbered headings, figures and tables get <code>\zmdnum{counter}{number}</code> right
+before them. That sets <code>\the&lt;counter&gt;</code> to the resolved number, so the PDF
+shows the same &quot;01&quot;, &quot;2.1&quot; and &quot;A1&quot; as the HTML. Cross-references print the
+document's label text (&quot;Section 01&quot;).</p>
+</section>
+<section id="s4">
+<h2><span class="secno">04</span> Interactive widgets (HTML)</h2>
+<p>A <code>::: widget</code> runs in the HTML export; every other format shows its fallback
+(the blocks in it that aren't its code, style or data), or nothing.</p>
+<pre><code class="language-markdown">---
+widgets: [widgets/kit.js, widgets/kit.css]   # page scripts/styles (classic; may register widgets by name)
+assets: [data/, img/logo.png]                # files widgets read; a directory: its files
+---
+
+::: widget {#rate height=150}                # inline: code, style and data in the Markdown
+```js
+export default function (root, { data, ui }) { … }
+```
+```css
+#rate input { width: 100% }
+```
+```yaml
+start: 40
+```
+Fallback: shown in print, e-readers, and until the widget mounts.
+:::
+
+::: widget {src=widgets/bars.js assets=&quot;data/reads.json&quot;}   # a widget file
+:::
+
+::: widget {name=clock}                       # registered by a page script: zmd.widget(&quot;clock&quot;, mount)
+:::
+</code></pre>
+<p>Code is written as a module and runs as a classic script (no bundler, and a
+page opened from disk works): <code>export default</code> becomes the mount function;
+without it the code is the function's body (<code>root</code>, <code>ctx</code> in scope);
+<code>export</code> on helpers is dropped; <code>import</code> isn't supported. The mount function
+gets <code>(root, ctx)</code>, <code>ctx = { id, name, data, ui, asset(path), json(path), text(path) }</code>.
+<code>```{=js}</code> / <code>```{=css}</code> blocks anywhere add page code and style.
+Scripts written against the older <code>docma.widget</code> / <code>docma.widgets</code> globals
+run unchanged.
+Once mounted, a widget whose content is wider than its box is marked
+<code>data-overflow</code>, with the width it needs in <code>--widget-need</code>, for a style to let
+it break out (<code>.column</code> opts out; <code>zmd.fit(root)</code> measures again).</p>
+<p><code>html.Options.widgets</code> decides where files come from and go: <code>files</code>
+(a <code>core.FileReader</code>) and <code>list</code> read them; with <code>out</code> (a <code>widgets.Sink</code>)
+scripts, styles and assets are written beside the page and linked, else
+everything is inline (assets as data URLs) in one file. <code>enabled = false</code>
+writes fallbacks only (EPUB does). A flavor that writes its own frame calls
+<code>w.widgetScripts()</code> before <code>&lt;/body&gt;</code>.</p>
+</section>
+<section id="s5">
+<h2><span class="secno">05</span> Adding a format</h2>
+<ol>
+<li><code>src/exporters/&lt;format&gt;.zig</code> with <code>Options</code>, <code>Writer</code>, <code>Extension = core.Extension(Writer)</code> and <code>render</code>. Copy the dispatch section of
+<code>latex.zig</code>. It's about 30 lines and identical across formats.</li>
+<li><code>defaultBlock</code> and <code>defaultInline</code>: a <code>switch</code> over <code>node.Kind</code>. Start
+from <code>latex.zig</code>, since it's the smallest complete one.</li>
+<li>Export it from <code>root.zig</code> (<code>exporters.&lt;format&gt;</code>) and add it to
+<code>zmd --to</code> in <code>cli.zig</code>.</li>
+<li>Add tests at the bottom of the file: one for the whole dialect, one for an
+extension. Then compile real output from a document that uses every construct
+(<code>zmd --to &lt;format&gt; FILE</code>).</li>
+</ol>
+</section>
+</main>
+</body>
+</html>

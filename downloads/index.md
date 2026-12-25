@@ -1,0 +1,48 @@
+---
+title: "A Markdown engine for developers"
+author: Rishikanth Chandrasekaran
+---
+
+zmd parses Markdown into a source-mapped syntax tree, updates documents as you edit, and exports resolved content to six formats. It is written in Zig, with C and Swift bindings for application developers.
+
+## What zmd does
+
+Use the parser when you need to understand a document. Use a live document when you need to edit it. Use the resolved document and exporters when you need to publish it.
+
+| Layer | What it gives you |
+| --- | --- |
+| Parser | A flat AST, content ranges, and markup ranges in UTF-8 bytes |
+| Live document | Incremental edits and a report of the affected range |
+| Resolved document | Shared numbering, cross-references, citations, and table structure |
+| Exporters | HTML, LaTeX, Typst, JSON, EPUB, and DOCX |
+
+The layers can be used independently. A text editor does not need to use the export pipeline, and an export tool does not need to keep a live document.
+
+## Start with your use case
+
+- **Build an editor.** Read [Parsing and editing](https://rishikanthc.com/apps/zmd/parsing.html) for source ranges and incremental updates.
+- **Publish a document.** Read [Exporting documents](https://rishikanthc.com/apps/zmd/exports.html) for the six formats and their trade-offs.
+- **Control the output.** Read [Customizing exports](https://rishikanthc.com/apps/zmd/customization.html) for renderer hooks and styling.
+- **Try the command line.** Follow [Getting started](https://rishikanthc.com/apps/zmd/getting-started.html) to install and convert your first file.
+
+## See it in use
+
+[mdpad](https://mdpad.ink/) is a working application demonstrating live editing, live preview, formatting, and incremental parsing. It is the editing showcase; it does not demonstrate export.
+
+This documentation is the export showcase. The article you are reading is Markdown rendered by zmd. Open **Export this page** above to download that same source as HTML, DOCX, EPUB, LaTeX, Typst, or JSON. The website navigation is added separately and stays out of those exports.
+
+::: note
+This note is rendered by a custom HTML container hook. Its content is ordinary Markdown; the documentation renderer supplies the presentation. [See how it works](https://rishikanthc.com/apps/zmd/customization.html).
+:::
+
+## Syntax and compatibility
+
+zmd supports CommonMark and selected GitHub Flavored Markdown extensions, with opt-in math, wiki links, callouts, frontmatter, footnotes, and the structural docma dialect.
+
+The repository reports 652/652 examples for CommonMark 0.31.2. Extension behavior has deliberate differences, so consult the [compatibility notes](https://rishikanthc.com/apps/zmd/compatibility.html) before replacing an existing parser.
+
+## Project status
+
+zmd is an Apache-2.0 open-source project maintained by [Rishikanth Chandrasekaran](https://rishikanthc.com/). It is currently pre-1.0: pin a release when integrating it, and review changes before upgrading.
+
+The project includes automated tests on Linux and macOS, C API tests, template parity tests, and incremental-edit fuzz checks. [Browse the source](https://github.com/rishikanthc/zmd) or [report an issue](https://github.com/rishikanthc/zmd/issues).

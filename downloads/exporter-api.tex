@@ -1,0 +1,231 @@
+\documentclass[11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array,longtable,booktabs,multirow}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+\usepackage{etoolbox}
+\usepackage{xparse}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6\baselineskip plus 2pt}
+\setlistdepth{9}
+\renewlist{itemize}{itemize}{9}
+\setlist[itemize]{label=\textbullet}
+\renewlist{enumerate}{enumerate}{9}
+\setlist[enumerate]{label=\arabic*.}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+% ---- zmd hooks: a style defines these; unstyled, content passes through.
+\makeatletter
+\newcommand{\zmdDefineBlock}[3]{\csdef{zmd@block@#1@begin}{#2}\csdef{zmd@block@#1@end}{#3}}
+\newcommand{\zmdDefineSpan}[2]{\csdef{zmd@span@#1}##1{#2}}
+\NewDocumentEnvironment{zmdblock}{m o}
+  {\par\def\zmdtitle{#2}\IfNoValueT{#2}{\def\zmdtitle{}}\ifcsdef{zmd@block@#1@begin}{\csuse{zmd@block@#1@begin}}{}}
+  {\ifcsdef{zmd@block@#1@end}{\csuse{zmd@block@#1@end}}{}\par}
+\newcommand{\zmdspan}[2]{\ifcsdef{zmd@span@#1}{\csuse{zmd@span@#1}{#2}}{#2}}
+% \zmdnum{figure}{A1}: the next \caption or \section shows the resolved number.
+\newcommand{\zmdnum}[2]{\csdef{the#1}{#2}}
+\newcommand{\zmdstrike}[1]{\begingroup\setbox0\hbox{#1}\rlap{\rule[0.5ex]{\wd0}{0.4pt}}\box0\endgroup}
+\newsavebox{\zmd@img}
+\newcommand{\zmdgraphic}[2][]{\sbox{\zmd@img}{\includegraphics[#1]{#2}}%
+  \ifdim\wd\zmd@img>\linewidth\sbox{\zmd@img}{\resizebox{\linewidth}{!}{\usebox{\zmd@img}}}\fi
+  \ifdim\ht\zmd@img>.7\textheight\sbox{\zmd@img}{\resizebox{!}{.7\textheight}{\usebox{\zmd@img}}}\fi
+  \usebox{\zmd@img}}
+\newcommand{\zmdcaption}[2]{\par\smallskip{\small\textbf{#1.} #2}\par}
+\makeatother
+% callouts: a title line in a quote; styles redefine callout-<kind>
+\newcommand{\zmdcalloutdefault}[1]{\zmdDefineBlock{callout-#1}{\begin{quote}\textbf{\zmdtitle}\par}{\end{quote}}}
+\zmdcalloutdefault{note}\zmdcalloutdefault{tip}\zmdcalloutdefault{important}
+\zmdcalloutdefault{warning}\zmdcalloutdefault{caution}
+\title{Exporters}
+\author{Rishikanth Chandrasekaran}
+\date{}
+\hypersetup{pdftitle={Exporters}}
+\begin{document}
+\maketitle
+
+An exporter turns a resolved document (\texttt{zmd.Doc}) into one output format.
+zmd has six: \texttt{html}, \texttt{latex}, \texttt{typst}, \texttt{json}, \texttt{epub} and \texttt{docx}. This page
+is the contract they share, and a guide to extending them or adding a new one.
+
+\zmdnum{section}{01}\section{The contract}\label{s1}
+
+\begin{Verbatim}[fontsize=\small]
+pub fn render(arena: Allocator, d: *const Doc, opts: Options) !core.Output
+// Output = { bytes, warnings }   (the document's warnings first, then the export's)
+\end{Verbatim}
+
+\begin{itemize}
+\tightlist
+\item \textbf{Pure.} No I/O. Anything that needs the world (KaTeX, image sizes, a
+site's URL layout) comes in through \texttt{Options} as a callback:
+\texttt{core.UrlResolver} or \texttt{core.MathRenderer}.
+\item \textbf{Read the \texttt{Doc}; don't re-derive it.} Numbers, ids, labels, captions,
+notes, citations and table grids are resolved once, in \texttt{doc/}. An exporter
+that numbers sections itself will disagree with the others. \texttt{d.info[i]}
+sits beside \texttt{d.nodes[i]}.
+\item \textbf{Vanilla.} Map each construct to the plainest form that means it in the
+format. Leave the look to a style layer.
+\item \textbf{Every construct has a rendering.} An unknown \texttt{::: name} container gets
+the format's generic container (\texttt{\textless{}div class="name"\textgreater{}}, \texttt{zmdblock\{name\}}).
+Something the format can't carry (raw HTML in LaTeX, an SVG image in
+LaTeX) becomes a warning, never a silent drop.
+\item \textbf{Raw blocks:} a \texttt{```\{=format\}} block is passed through by the
+exporter of that format and left out by the others (Pandoc's convention).
+\end{itemize}
+
+\zmdnum{section}{02}\section{Writers and extensions}\label{s2}
+
+Each format has a \texttt{Writer} with two entry points per node class:
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.363\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.638\linewidth-2\tabcolsep\relax}}
+\toprule
+\textbf{call} & \textbf{does} \\
+\midrule
+\endhead
+\texttt{w.block(i)} & offers block \texttt{i} to the extensions, else \texttt{w.defaultBlock(i)} \\
+\texttt{w.inlineNode(i)} & the same for an inline \\
+\texttt{w.blocks(i)} / \texttt{w.inlines(i)} & the children of \texttt{i}, each through \texttt{block}/\texttt{inlineNode} \\
+\texttt{w.defaultBlock(i)} & the vanilla rendering, \emph{without} consulting extensions \\
+\texttt{w.document()} & an extension's frame, else the vanilla one (\texttt{standalone}) \\
+\bottomrule
+\end{longtable}
+
+An \texttt{Extension} (\texttt{core.Extension(Writer)}) sets only the hooks it needs:
+
+\begin{Verbatim}[fontsize=\small]
+.{
+    .ctx = &state,                                  // passed back to every hook
+    .containers = &.{ .{ .name = "card", .render = card } },
+    .block = block,       // fn (ctx, w, i) !bool : true = handled
+    .@"inline" = inl,     // fn (ctx, w, i) !bool
+    .document = frame,    // fn (ctx, w) !bool    : the page / preamble
+}
+\end{Verbatim}
+
+Extensions are consulted in order, and the first that handles a node wins.
+Within one extension, a matching container comes before \texttt{block}. Three
+patterns cover almost everything:
+
+\begin{itemize}
+\tightlist
+\item \textbf{Replace:} render the node yourself and return \texttt{true}.
+\item \textbf{Wrap:} write something, call \texttt{w.defaultBlock(i)}, write something,
+and return \texttt{true}.
+\item \textbf{Decline:} return \texttt{false} for nodes you don't style.
+\end{itemize}
+
+Never call \texttt{w.block(i)} on the node you're handling. That re-enters your
+own hook. Call \texttt{w.defaultBlock(i)} for the node and \texttt{w.blocks(i)} for its
+children.
+
+\zmdnum{section}{03}\section{Styling LaTeX}\label{s3}
+
+The LaTeX exporter writes hook macros where the HTML exporter writes a class.
+A style is a \texttt{.sty} that defines them:
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.160\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.431\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.409\linewidth-2\tabcolsep\relax}}
+\toprule
+\textbf{Markdown} & \textbf{LaTeX} & \textbf{style it with} \\
+\midrule
+\endhead
+\texttt{::: name \{title=T\}} & \texttt{\textbackslash{}begin\{zmdblock\}\{name\}[T] … \textbackslash{}end\{zmdblock\}} & \texttt{\textbackslash{}zmdDefineBlock\{name\}\{begin\}\{end\}} \\
+\texttt{[text]\{.cls\}} & \texttt{\textbackslash{}zmdspan\{cls\}\{text\}} & \texttt{\textbackslash{}zmdDefineSpan\{cls\}\{… \#1 …\}} \\
+\texttt{\textgreater{} [!TIP] Title} & \texttt{\textbackslash{}begin\{zmdblock\}\{callout-tip\}[Title]} & \texttt{\textbackslash{}zmdDefineBlock\{callout-tip\}\{…\}\{…\}} \\
+\bottomrule
+\end{longtable}
+
+Inside a block's begin code, \texttt{\textbackslash{}zmdtitle} is its title. An undefined block
+is just its content, and an undefined span is just its text, so a document
+always compiles and a style only adds.
+
+Tight lists open with \texttt{\textbackslash{}tightlist} (as in Pandoc), so a style decides
+what "tight" means. Images go through \texttt{\textbackslash{}zmdgraphic}, which scales them
+down to the line width and to 70\% of the page height.
+
+\textbf{Raw blocks for other formats} (\texttt{```\{=svg\}}, HTML blocks) go to
+\texttt{Options.raw}, a \texttt{core.RawConverter}. It may turn a block into a file to
+include (an SVG diagram rendered to PDF, say) or return null to leave
+it out, with a warning. Without a converter, the block is left out with a
+warning; nothing is dropped silently.
+
+Numbered headings, figures and tables get \texttt{\textbackslash{}zmdnum\{counter\}\{number\}} right
+before them. That sets \texttt{\textbackslash{}the\textless{}counter\textgreater{}} to the resolved number, so the PDF
+shows the same "01", "2.1" and "A1" as the HTML. Cross-references print the
+document's label text ("Section 01").
+
+\zmdnum{section}{04}\section{Interactive widgets (HTML)}\label{s4}
+
+A \texttt{::: widget} runs in the HTML export; every other format shows its fallback
+(the blocks in it that aren't its code, style or data), or nothing.
+
+\begin{Verbatim}[fontsize=\small]
+---
+widgets: [widgets/kit.js, widgets/kit.css]   # page scripts/styles (classic; may register widgets by name)
+assets: [data/, img/logo.png]                # files widgets read; a directory: its files
+---
+
+::: widget {#rate height=150}                # inline: code, style and data in the Markdown
+```js
+export default function (root, { data, ui }) { … }
+```
+```css
+#rate input { width: 100% }
+```
+```yaml
+start: 40
+```
+Fallback: shown in print, e-readers, and until the widget mounts.
+:::
+
+::: widget {src=widgets/bars.js assets="data/reads.json"}   # a widget file
+:::
+
+::: widget {name=clock}                       # registered by a page script: zmd.widget("clock", mount)
+:::
+\end{Verbatim}
+
+Code is written as a module and runs as a classic script (no bundler, and a
+page opened from disk works): \texttt{export default} becomes the mount function;
+without it the code is the function's body (\texttt{root}, \texttt{ctx} in scope);
+\texttt{export} on helpers is dropped; \texttt{import} isn't supported. The mount function
+gets \texttt{(root, ctx)}, \texttt{ctx = \{ id, name, data, ui, asset(path), json(path), text(path) \}}.
+\texttt{```\{=js\}} / \texttt{```\{=css\}} blocks anywhere add page code and style.
+Scripts written against the older \texttt{docma.widget} / \texttt{docma.widgets} globals
+run unchanged.
+Once mounted, a widget whose content is wider than its box is marked
+\texttt{data-overflow}, with the width it needs in \texttt{--widget-need}, for a style to let
+it break out (\texttt{.column} opts out; \texttt{zmd.fit(root)} measures again).
+
+\texttt{html.Options.widgets} decides where files come from and go: \texttt{files}
+(a \texttt{core.FileReader}) and \texttt{list} read them; with \texttt{out} (a \texttt{widgets.Sink})
+scripts, styles and assets are written beside the page and linked, else
+everything is inline (assets as data URLs) in one file. \texttt{enabled = false}
+writes fallbacks only (EPUB does). A flavor that writes its own frame calls
+\texttt{w.widgetScripts()} before \texttt{\textless{}/body\textgreater{}}.
+
+\zmdnum{section}{05}\section{Adding a format}\label{s5}
+
+\begin{enumerate}
+\tightlist
+\item \texttt{src/exporters/\textless{}format\textgreater{}.zig} with \texttt{Options}, \texttt{Writer}, \texttt{Extension = core.Extension(Writer)} and \texttt{render}. Copy the dispatch section of
+\texttt{latex.zig}. It's about 30 lines and identical across formats.
+\item \texttt{defaultBlock} and \texttt{defaultInline}: a \texttt{switch} over \texttt{node.Kind}. Start
+from \texttt{latex.zig}, since it's the smallest complete one.
+\item Export it from \texttt{root.zig} (\texttt{exporters.\textless{}format\textgreater{}}) and add it to
+\texttt{zmd --to} in \texttt{cli.zig}.
+\item Add tests at the bottom of the file: one for the whole dialect, one for an
+extension. Then compile real output from a document that uses every construct
+(\texttt{zmd --to \textless{}format\textgreater{} FILE}).
+\end{enumerate}
+\end{document}
