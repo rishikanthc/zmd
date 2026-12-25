@@ -19,6 +19,9 @@ python3 -m http.server 8080 --directory dist/docs
 Open http://localhost:8080. Output is in `dist/docs/` (gitignored). Each page has
 six exports plus its Markdown source under `downloads/`. Relative links between
 chapters are made absolute in downloads so they still work outside the website.
+The top heading becomes title metadata in downloadable source, so readers have
+a document title without a duplicate heading. Downloaded Markdown reproduces
+the downloadable exports when passed to `zmd --to`.
 The website uses custom headings and notes; downloads use default exporters.
 LaTeX and Typst are source downloads, not compiled PDFs.
 

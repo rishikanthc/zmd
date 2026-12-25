@@ -50,6 +50,10 @@ for path in (root / 'downloads').iterdir():
             if path.suffix == '.epub':
                 assert archive.read('mimetype') == b'application/epub+zip'
                 assert 'META-INF/container.xml' in archive.namelist()
+                package = next(name for name in archive.namelist() if name.endswith('.opf'))
+                metadata = ET.fromstring(archive.read(package))
+                title = metadata.find('.//{http://purl.org/dc/elements/1.1/}title')
+                assert title is not None and title.text and title.text != 'Untitled', f'Missing title: {path}'
             else:
                 assert 'word/document.xml' in archive.namelist()
             for name in archive.namelist():

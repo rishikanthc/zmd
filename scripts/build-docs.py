@@ -69,10 +69,13 @@ def main():
             toc.append((level, anchor, text(body)))
             return f'<h{level}{attrs}>{body}<a class="heading-anchor" href="#{anchor}" aria-label="Link to {html.escape(text(body), quote=True)}">#</a></h{level}>'
         fragment = re.sub(r'<h([23])([^>]*)>(.*?)</h\1>', heading, fragment, flags=re.S)
-        (out / 'downloads' / f'{slug}.md').write_text(md)
         # Resolve relative documentation links for portable downloaded documents.
         export_md = re.sub(r'\]\(([a-z-]+\.html(?:#[^ )]+)?)\)', lambda m: '](' + args.url.rstrip('/') + '/' + m[1] + ')', md)
         export_md = re.sub(r'\]\(([^ )]+)\)', lambda m: '](https://github.com/rishikanthc/zmd/blob/main/' + m[1] + ')' if (ROOT / m[1]).is_file() else m[0], export_md)
+        # Promote the article heading to document metadata, avoiding a duplicate
+        # title while giving EPUB/DOCX/HTML readers a useful document name.
+        export_md = '---\ntitle: ' + json.dumps(title) + '\nauthor: Rishikanth Chandrasekaran\n---\n\n' + re.sub(r'^# [^\n]+\n', '', export_md, count=1, flags=re.M).lstrip()
+        (out / 'downloads' / f'{slug}.md').write_text(export_md)
         temporary = out / 'downloads' / f'.{slug}.md'
         temporary.write_text(export_md)
         try:
