@@ -12,11 +12,56 @@ logic, interpreted from an AST with no `eval`. It is a port of [knap](https://gi
 ```
 
 The port lives in `src/template/` and follows the reference's behaviour (see
-[template-divergences.md](template-divergences.md) for the few intentional differences) and its
+[Template compatibility](template-divergences.md) for the few intentional differences) and its
 [portable fixtures](../tests/template/render.json).
 
-knap is MIT-licensed, Copyright (c) 2026 Obsidian. Its license is kept in
-[src/template/LICENSE](../src/template/LICENSE) and applies to the port and the fixtures.
+## Generate and export a document
+
+Download the [template](examples/report.template.md) and its [JSON data](examples/report.json)
+into the same directory:
+
+```sh
+zmd template validate report.template.md
+zmd template render report.template.md --data report.json -o report.md
+zmd --to html report.md > report.html
+zmd --to docx report.md > report.docx
+```
+
+The generated Markdown is:
+
+```markdown
+# RELEASE CHECKLIST
+
+- Run tests
+- Review exports
+- Publish documentation
+```
+
+Templates generate text; parsing and exporting are separate steps. This lets
+you reuse the same template output in an editor or any of zmd's six exporters.
+The documentation build runs the example: inspect the [generated Markdown](examples/report.md)
+or [HTML export](examples/report.html).
+
+## Language basics
+
+`{{ value }}` interpolates a variable. Filters transform it from left to right:
+`{{ title | trim | upper }}`. `{% for item in items %}` repeats a block, while
+`{% if condition %}` selects one:
+
+```text
+{% if published %}{{ title | upper }}{% else %}Draft{% endif %}
+```
+
+With `title` set to `Release` and `published` set to `true`, this produces
+`RELEASE`. Use the offline reference for the full syntax, tags, and available
+filters:
+
+```sh
+zmd template help syntax
+zmd template help tags
+zmd template help filters
+zmd template help filter upper
+```
 
 ## CLI
 
@@ -31,6 +76,7 @@ zmd template help filter date   # offline language reference
 ## Zig
 
 ```zig
+// In build.zig: exe.root_module.addImport("template", dependency.module("template"));
 const tmpl = @import("template");
 
 var reg: tmpl.filter.Registry = .empty;
@@ -93,6 +139,38 @@ builds the Markdown-only library. iOS slices use Zig's bundled Darwin headers, o
 `dist/CZmd.xcframework` is a build output that SwiftPM doesn't rebuild. Rerun
 `scripts/make-xcframework.sh` after changing anything under `src/` or `include/`; a stale copy
 shows up as missing `ZmdTpl*` types or missing filters in Swift.
+
+## Limits and host responsibilities
+
+Rendering has configurable limits: 1,000,000 bytes of template input,
+5,000,000 bytes each for output and values, 100,000 operations, and a nesting
+depth of 100 by default. Set them through `Engine.limits` in Zig or
+`TemplateLimits` in Swift. Inspect returned errors and warnings before using
+partial or failed output.
+
+The interpreter does not evaluate arbitrary JavaScript. Host-provided filters
+and resolvers still execute application code, and regex filters have their
+own costs. These limits do not impose a wall-clock timeout on host callbacks.
+The engine can disable regex behavior with `allow_regex` in Zig or `allowRegex`
+in Swift. Generated Markdown is not HTML sanitization; apply the same output
+policy you use for any other Markdown source.
+
+## License and provenance
+
+knap is [MIT-licensed](https://github.com/obsidianmd/knap/blob/0160089887642f27579de868ee75eb43fdf40cc8/LICENSE),
+Copyright (c) 2026 Obsidian. MIT permits use, modification, redistribution,
+sublicensing, and commercial use. Copies or substantial portions must retain
+the copyright and permission notice; the software comes without warranty.
+This permits the port's inclusion in zmd while retaining its MIT notices.
+zmd's own code is Apache-2.0; the port does not become exclusively Apache-2.0.
+
+Verified on 2026-12-25: the upstream license at the linked commit matches
+[src/template/LICENSE](../src/template/LICENSE) and
+[tests/template/LICENSE](../tests/template/LICENSE) byte for byte.
+The repository's [NOTICE](../NOTICE) also includes the attribution and MIT
+permission text. Both the v0.3.1 release archive and installed Homebrew package
+retain that notice. This verification identifies the license checked, not a
+claim that all current upstream features have been ported.
 
 ## Testing and parity
 

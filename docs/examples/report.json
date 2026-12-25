@@ -1,0 +1,4 @@
+{
+  "title": "Release checklist",
+  "items": ["Run tests", "Review exports", "Publish documentation"]
+}

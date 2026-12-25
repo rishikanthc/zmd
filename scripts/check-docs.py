@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate generated links and exports before publishing the docs bundle."""
 import json
+import subprocess
 import sys
 import zipfile
 import xml.etree.ElementTree as ET
@@ -29,7 +30,12 @@ class Page(HTMLParser):
 
 
 pages = {path: Page(path) for path in root.glob('*.html')}
-assert len(pages) >= 8, 'Missing documentation pages'
+required = {'index', 'getting-started', 'parsing', 'canvas', 'templates', 'exports',
+            'customization', 'compatibility', 'template-divergences', 'exporter-api', 'internals'}
+assert {path.stem for path in pages} == required, 'Missing or stale documentation pages'
+for slug in required:
+    for suffix in ('.html', '.docx', '.epub', '.tex', '.typ', '.json', '.md'):
+        assert (root / 'downloads' / (slug + suffix)).is_file(), f'Missing export: {slug}{suffix}'
 for path, page in pages.items():
     for link in page.links:
         url = urlsplit(link)
@@ -61,4 +67,18 @@ for path in (root / 'downloads').iterdir():
                     ET.fromstring(archive.read(name))
 assert '<aside class="doc-note"' in (root / 'customization.html').read_text(), 'Custom HTML hook not used'
 assert '<aside class="doc-note"' not in (root / 'downloads/customization.html').read_text(), 'Default export unexpectedly customized'
-print(f'Validated {len(pages)} pages, internal links, custom hook, and export structures.')
+
+# The downloadable examples are executable documentation, not hand-written output.
+cli = Path(__file__).resolve().parents[1] / 'zig-out/bin/zmd'
+examples = root / 'examples'
+original = json.loads((examples / 'project.canvas').read_text())
+roundtrip = json.loads(subprocess.check_output([cli, 'canvas', 'to-canvas', examples / 'project.md']))
+assert roundtrip == original, 'Canvas example lost data during conversion'
+subprocess.run([cli, 'template', 'validate', examples / 'report.template.md'], check=True, capture_output=True)
+report = (examples / 'report.md').read_text().strip()
+assert report == '# RELEASE CHECKLIST\n\n- Run tests\n- Review exports\n- Publish documentation', 'Incorrect template example output'
+assert '<li>Review exports</li>' in (examples / 'report.html').read_text(), 'Missing rendered template output'
+for slug in ('canvas', 'templates'):
+    assert '](examples/' not in (root / 'downloads' / f'{slug}.md').read_text(), 'Non-portable example link'
+assert 'href="template-divergences.html"' in (root / 'templates.html').read_text(), 'Missing compatibility reference'
+print(f'Validated {len(pages)} pages, internal links, exports, canvas round trip, and template example.')

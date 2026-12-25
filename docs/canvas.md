@@ -11,7 +11,33 @@ plane, joined by edges) stored as one ordinary Markdown file:
 The layout is [JSON Canvas 1.0](https://jsoncanvas.org/spec/1.0/) (the format
 of Obsidian's `.canvas` files) with one change: a text node points into the
 body by byte range instead of carrying its text. A Markdown canvas and a
-`.canvas` file therefore hold the same data and convert losslessly both ways.
+`.canvas` file can therefore represent the same canvas data. Conversion preserves
+node content, geometry, edges, and extension fields, rather than JSON whitespace
+or key formatting. The `canvas:` envelope and byte ranges are zmd's storage
+extension; they are not part of the JSON Canvas 1.0 specification.
+
+zmd supplies the data model, editing operations, and conversion tools. Your
+application supplies the canvas interface and drawing code.
+
+## Try a canvas
+
+Download the [two-card JSON Canvas example](examples/project.canvas), then run:
+
+```sh
+zmd canvas from-canvas project.canvas > project.md
+zmd canvas inspect project.md
+zmd canvas to-canvas project.md > roundtrip.canvas
+```
+
+The first command moves text-card content into the Markdown body and stores
+layout in frontmatter. The last command puts that content back into JSON Canvas
+text nodes. Compare parsed JSON objects when checking the round trip.
+
+The website build runs this conversion for you: [download the Markdown canvas](examples/project.md).
+Open it in a text editor to see the cards' content. For spatial editing, load it
+through the canvas API and render the nodes and edges in your own application.
+
+## How content and layout fit together
 
 ```markdown
 ---
@@ -124,7 +150,9 @@ The rest follows JSON Canvas:
 - The order of `nodes` is z-order (first = bottom).
 - Ids are unique among nodes, and unique among edges.
 - An edge's `fromNode`/`toNode` MUST name existing nodes.
-- `x`, `y`, `width`, `height` are numbers (integers recommended).
+- JSON Canvas 1.0 specifies integer `x`, `y`, `width`, and `height`. zmd also
+  accepts finite fractional geometry; use integers when exchanging files with
+  applications that enforce the standard strictly.
 - Keys a reader doesn't know (on the canvas, a node or an edge) MUST be kept
   on a round trip. That is how applications extend the format, for example
   `"x-myapp": {...}`.
@@ -173,6 +201,18 @@ they only ignore separators.
   (`not_portable`) and still saved. Nothing is lost, because a canvas reader
   parses each node alone.
 
+## Exporting canvas content
+
+`canvas to-canvas` exports the layout and card content as JSON Canvas. The
+ordinary `--to html`, `--to docx`, and other document exporters render the
+Markdown body as a linear document; they do not draw the spatial canvas or its
+edges. To export a specific card, pass that card's Markdown to the document
+exporter. A spatial diagram export requires an application-level renderer.
+
+The format's hash detects a body that no longer matches saved ranges; it is
+not an authenticity check. Edit through `Model` or `MarkdownCanvas` when you
+need to preserve the layout, and surface stale-layout errors to the user.
+
 ## Versioning
 
 The codec tag (`jc1.`) versions the encoding; `"v"` versions the payload
@@ -204,7 +244,8 @@ const saved = try m.save(arena, .{}, &diag);       // saved.bytes: the .md file
   `_node`/`_add_node`/`_set_rect`/`_add_edge`/…; `zmd_canvas_node_doc`
   returns the text node's `ZmdDoc*`, edited with the usual `zmd_doc_*` calls.
 - **Swift**: `MarkdownCanvas`, where `document(at:)` is the card's
-  `MarkdownDocument`.
+  `MarkdownDocument`. These live objects are not thread-safe; serialize edits and
+  saves in the host application.
 - **wasm**: an app writes its own shim around `zmd.canvas.Model`, as mdpad
   does around `zmd.Document`. `Examples/canvas-wasm/` is a reference shim
   with a Node smoke test (`zig build test-canvas-wasm`).

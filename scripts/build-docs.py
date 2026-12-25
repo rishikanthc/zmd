@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from urllib.parse import urlsplit, urljoin
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'docs/site'
@@ -14,9 +15,12 @@ PAGES = [
     ('index', 'Introduction', 'Start here', SITE / 'content/index.md'),
     ('getting-started', 'Getting started', 'Start here', SITE / 'content/getting-started.md'),
     ('parsing', 'Parsing & editing', 'Build with zmd', SITE / 'content/parsing.md'),
+    ('canvas', 'Canvases', 'Build with zmd', ROOT / 'docs/canvas.md'),
+    ('templates', 'Templates', 'Build with zmd', ROOT / 'docs/templates.md'),
     ('exports', 'Exporting documents', 'Build with zmd', SITE / 'content/exports.md'),
     ('customization', 'Customizing exports', 'Build with zmd', SITE / 'content/customization.md'),
     ('compatibility', 'Compatibility & limits', 'Reference', SITE / 'content/compatibility.md'),
+    ('template-divergences', 'Template compatibility', 'Reference', ROOT / 'docs/template-divergences.md'),
     ('exporter-api', 'Exporter API', 'Reference', ROOT / 'docs/exporters.md'),
     ('internals', 'Parser internals', 'Reference', ROOT / 'docs/internals.md'),
 ]
@@ -32,6 +36,28 @@ def text(markup):
     return html.unescape(re.sub('<[^>]+>', '', markup))
 
 
+def link_target(source, target, base_url, portable=False):
+    """Resolve links relative to their Markdown source, including published guides."""
+    url = urlsplit(target)
+    if url.scheme or url.netloc:
+        return target
+    page_by_source = {path.resolve(): slug + '.html' for slug, _, _, path in PAGES}
+    if not url.path:
+        return urljoin(base_url, page_by_source[source.resolve()] + target) if portable else target
+    candidates = [(source.parent / url.path).resolve(), (ROOT / url.path).resolve()]
+    for candidate in candidates:
+        if candidate in page_by_source:
+            target = page_by_source[candidate] + ('#' + url.fragment if url.fragment else '')
+            break
+        if candidate.is_relative_to(ROOT / 'docs/examples'):
+            target = 'examples/' + str(candidate.relative_to(ROOT / 'docs/examples'))
+            break
+        if candidate.is_relative_to(ROOT) and candidate.exists():
+            kind = 'tree' if candidate.is_dir() else 'blob'
+            return f'https://github.com/rishikanthc/zmd/{kind}/main/{candidate.relative_to(ROOT)}' + ('#' + url.fragment if url.fragment else '')
+    return urljoin(base_url, target) if portable else target
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=ROOT / 'dist/docs')
@@ -41,14 +67,20 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     (out / 'downloads').mkdir(exist_ok=True)
     shutil.copytree(SITE / 'assets', out / 'assets', dirs_exist_ok=True)
+    examples = out / 'examples'
+    shutil.copytree(ROOT / 'docs/examples', examples, dirs_exist_ok=True)
+    cli = ROOT / 'zig-out/bin/zmd'
+    (examples / 'project.md').write_bytes(run(cli, 'canvas', 'from-canvas', examples / 'project.canvas'))
+    (examples / 'report.md').write_bytes(run(cli, 'template', 'render', examples / 'report.template.md', '--data', examples / 'report.json'))
+    (examples / 'report.html').write_bytes(run(cli, '--to', 'html', examples / 'report.md'))
     version = re.search(r'\.version = "([^"]+)"', (ROOT / 'build.zig.zon').read_text())[1]
     for position, (slug, label, group, source) in enumerate(PAGES):
         md = source.read_text()
         fragment = run(ROOT / 'zig-out/bin/zmd-docs-render', source).decode()
-        # Reference chapters also contain repository-relative source links.
+        # Keep the repository guides as the single source for the website.
         for target in re.findall(r'href="([^"]+)"', fragment):
-            if (ROOT / target).is_file():
-                fragment = fragment.replace(f'href="{target}"', f'href="https://github.com/rishikanthc/zmd/blob/main/{target}"')
+            resolved = link_target(source, html.unescape(target), args.url)
+            fragment = fragment.replace(f'href="{target}"', f'href="{html.escape(resolved, quote=True)}"')
         title_match = re.search(r'<h1[^>]*>(.*?)</h1>', fragment, re.S)
         title = text(title_match[1]) if title_match else label
         used = set()
@@ -67,8 +99,7 @@ def main():
             return f'<h{level}{attrs}>{body}<a class="heading-anchor" href="#{anchor}" aria-label="Link to {html.escape(text(body), quote=True)}">#</a></h{level}>'
         fragment = re.sub(r'<h([23])([^>]*)>(.*?)</h\1>', heading, fragment, flags=re.S)
         # Resolve relative documentation links for portable downloaded documents.
-        export_md = re.sub(r'\]\(([a-z-]+\.html(?:#[^ )]+)?)\)', lambda m: '](' + args.url.rstrip('/') + '/' + m[1] + ')', md)
-        export_md = re.sub(r'\]\(([^ )]+)\)', lambda m: '](https://github.com/rishikanthc/zmd/blob/main/' + m[1] + ')' if (ROOT / m[1]).is_file() else m[0], export_md)
+        export_md = re.sub(r'\]\(([^ )]+)\)', lambda m: '](' + link_target(source, m[1], args.url, portable=True) + ')', md)
         # Promote the article heading to document metadata, avoiding a duplicate
         # title while giving EPUB/DOCX/HTML readers a useful document name.
         export_md = '---\ntitle: ' + json.dumps(title) + '\nauthor: Rishikanth Chandrasekaran\n---\n\n' + re.sub(r'^# [^\n]+\n', '', export_md, count=1, flags=re.M).lstrip()
@@ -81,11 +112,13 @@ def main():
         finally:
             temporary.unlink()
         navigation = ''
-        short_labels = ['Introduction', 'Getting started', 'Parsing', 'Exports', 'Customization']
-        for (other, name, _, _), short in zip(PAGES[:5], short_labels):
+        short_labels = {'parsing': 'Parsing', 'exports': 'Exports', 'customization': 'Customization'}
+        for other, name, group, _ in PAGES:
+            if group == 'Reference':
+                continue
             active = ' aria-current="page"' if other == slug else ''
-            navigation += f'<a href="{other}.html"{active}>{short}</a>'
-        references = ''.join(f'<a href="{other}.html">{html.escape(name)}</a>' for other, name, _, _ in PAGES[5:])
+            navigation += f'<a href="{other}.html"{active}>{html.escape(short_labels.get(other, name))}</a>'
+        references = ''.join(f'<a href="{other}.html">{html.escape(name)}</a>' for other, name, group, _ in PAGES if group == 'Reference')
         download_links = ''.join(f'<a download href="downloads/{slug}.{ext}">{name}</a>' for _, ext, name in FORMATS)
         download_links += f'<a download href="downloads/{slug}.md">Markdown</a>'
         previous = PAGES[position - 1] if position else None

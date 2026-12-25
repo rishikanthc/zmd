@@ -27,7 +27,9 @@ LaTeX and Typst are source downloads, not compiled PDFs.
 
 Edit introductory chapters in `content/`, presentation in `assets/`, and page
 ordering in `scripts/build-docs.py`. The reference chapters use the existing
-`docs/exporters.md` and `docs/internals.md` directly. The content, generated code,
+`docs/canvas.md`, `docs/templates.md`, `docs/template-divergences.md`,
+`docs/exporters.md`, and `docs/internals.md` directly. Runnable inputs live in
+`docs/examples/`; the site build generates their canvas and template outputs. The content, generated code,
 and artifact structure checks run before publication. Layout and reader behavior
 should also be checked in a browser when changing styles or templates.
 
