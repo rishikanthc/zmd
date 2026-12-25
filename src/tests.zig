@@ -175,7 +175,7 @@ test "edits match a full parse" {
         .{ .off = 4, .del = 0, .ins = "\n" }, // loose list
         .{ .off = 1, .del = 1, .ins = "\r\n" },
     });
-    try expectEdits("---\ntitle: x\n---\n# h {#a}\n\n::: note\nbody\n:::\n", .docma, &.{
+    try expectEdits("---\ntitle: x\n---\n# h {#a}\n\n::: note\nbody\n:::\n", .all, &.{
         .{ .off = 0, .del = 1, .ins = "" }, // breaks the frontmatter
         .{ .off = 0, .del = 0, .ins = "-" },
         .{ .off = 30, .del = 3, .ins = "" }, // unclosed div
@@ -184,7 +184,7 @@ test "edits match a full parse" {
 
 test "edits within frontmatter" {
     const src = "---\ntitle: x\ntags: [a]\n---\n# h {#a}\n\n[r]: /u\n\n- a [r]\n- b\n\n> q\n> r\n";
-    try expectEdits(src, .docma, &.{
+    try expectEdits(src, .all, &.{
         .{ .off = 10, .del = 0, .ins = "y" }, // typing in a value
         .{ .off = 11, .del = 1, .ins = "" },
         .{ .off = 12, .del = 0, .ins = "\nauthor: z" }, // a new line
@@ -199,15 +199,15 @@ test "edits within frontmatter" {
         .{ .off = 12, .del = 0, .ins = "\n\n" }, // blank lines
         .{ .off = 4, .del = 0, .ins = "a: 1\r\n" },
     });
-    try expectEdits("---\n---\nbody\n", .docma, &.{
+    try expectEdits("---\n---\nbody\n", .all, &.{
         .{ .off = 4, .del = 0, .ins = "k: v\n" },
         .{ .off = 4, .del = 5, .ins = "" },
     });
-    try expectEdits("---\na: 1\n---", .docma, &.{
+    try expectEdits("---\na: 1\n---", .all, &.{
         .{ .off = 7, .del = 0, .ins = "2" },
     });
 
-    const d = try zmd.Document.create(t.allocator, src, .docma);
+    const d = try zmd.Document.create(t.allocator, src, .all);
     defer d.destroy();
     const c = try d.edit(10, 0, "y");
     try t.expectEqual(@as(u32, 0), c.full);
@@ -216,7 +216,7 @@ test "edits within frontmatter" {
 }
 
 test "typing in a paragraph re-parses only that paragraph" {
-    const d = try zmd.Document.create(t.allocator, "# Title\n\nPara one.\n\nPara two.\n\nPara three.\n", .docma);
+    const d = try zmd.Document.create(t.allocator, "# Title\n\nPara one.\n\nPara two.\n\nPara three.\n", .all);
     defer d.destroy();
     const c = try d.edit(22, 0, "x");
     try t.expectEqual(@as(u32, 0), c.full);
@@ -250,7 +250,7 @@ test "typing inside a long list re-parses an item or two" {
     try src.appendSlice(gpa, "# Notes\n\n");
     for (0..60) |i| try src.print(gpa, "- item {d} with **bold**\n  - child {d}\n", .{ i, i });
     try src.appendSlice(gpa, "\nAfter.\n");
-    const d = try zmd.Document.create(gpa, src.items, .docma);
+    const d = try zmd.Document.create(gpa, src.items, .all);
     defer d.destroy();
     const at = std.mem.indexOf(u8, d.src.items, "item 30").? + 4;
     const c = try d.edit(at, 0, "x");
@@ -271,17 +271,17 @@ test "typing inside a long list re-parses an item or two" {
 }
 
 test "typing inside long quotes, divs and footnotes" {
-    try expectEdits("> [!NOTE] Title\n> one\n>\n> two\n>\n> three\n>\n> four\n\nafter\n", .docma, &.{
+    try expectEdits("> [!NOTE] Title\n> one\n>\n> two\n>\n> three\n>\n> four\n\nafter\n", .all, &.{
         .{ .off = 31, .del = 0, .ins = "x" },
         .{ .off = 31, .del = 0, .ins = "\n\nout" }, // the quote ends early
         .{ .off = 33, .del = 0, .ins = "> " }, // and goes on again
     });
-    try expectEdits("::: note\npara\n\npara two\n\n- a\n- b\n\npara three\n:::\n\nafter\n", .docma, &.{
+    try expectEdits("::: note\npara\n\npara two\n\n- a\n- b\n\npara three\n:::\n\nafter\n", .all, &.{
         .{ .off = 20, .del = 0, .ins = "x" },
         .{ .off = 38, .del = 0, .ins = ":::\n" }, // closes the div early
         .{ .off = 38, .del = 4, .ins = "" },
     });
-    try expectEdits("text[^1]\n\n[^1]: note\n\n    more\n\n    and more\n\nafter\n", .docma, &.{
+    try expectEdits("text[^1]\n\n[^1]: note\n\n    more\n\n    and more\n\nafter\n", .all, &.{
         .{ .off = 30, .del = 0, .ins = "x" },
         .{ .off = 24, .del = 4, .ins = "" },
     });
@@ -320,8 +320,14 @@ test "shift moves offsets by where they point" {
     try t.expectEqual(zmd.none, r.next);
 }
 
-test "docma extensions" {
-    const o: zmd.Options = .docma;
+test "all extensions includes every public option" {
+    const options: u32 = @bitCast(zmd.Options.all);
+    try t.expectEqual(@as(u32, 0x1FFF), options);
+    try expectHtml("## Title {#title}\n\n[[page]]\n", .all, "<h2 id=\"title\">Title</h2>\n<p><x-wikilink data-target=\"page\">page</x-wikilink></p>\n");
+}
+
+test "structural extensions" {
+    const o: zmd.Options = .all;
     // Attributes: headings, paragraphs, standalone lines, spans.
     try expectHtml("## Title {#s1 .appendix}\n", o, "<h2 id=\"s1\" class=\"appendix\">Title</h2>\n");
     try expectHtml("Para {.lead}\n", o, "<p class=\"lead\">Para</p>\n");
@@ -344,7 +350,7 @@ test "docma extensions" {
     try expectHtml("Term\n: def\n", .gfm, "<p>Term\n: def</p>\n");
 }
 
-test "docma extensions stay well-formed on hostile input" {
+test "structural extensions stay well-formed on hostile input" {
     const cases = [_][]const u8{
         ":::: a\n::: b\n::: c\n- x\n  ::::\n:::\n",
         "Term\n: d\n:::\n: e\n> q\n: f\n",
@@ -353,12 +359,12 @@ test "docma extensions stay well-formed on hostile input" {
         "a\n: b\n    : c\n: d\n| x |\n|---|\n: cap\n",
     };
     for (cases) |c| {
-        var nodes = try parse(c, .docma);
+        var nodes = try parse(c, .all);
         nodes.deinit(t.allocator);
     }
     var big: std.ArrayList(u8) = .empty;
     defer big.deinit(t.allocator);
     for (0..2000) |_| try big.appendSlice(t.allocator, "::: d\nT\n: x {.a}\n");
-    var nodes = try parse(big.items, .docma);
+    var nodes = try parse(big.items, .all);
     nodes.deinit(t.allocator);
 }

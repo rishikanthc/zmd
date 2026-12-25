@@ -1,7 +1,7 @@
 import CZmd
 import Foundation
 
-/// A docma Markdown document after zmd has resolved it: numbered headings,
+/// A Markdown document resolved by zmd: numbered headings,
 /// figures and tables, element ids, the table of contents, cross-reference
 /// labels, captions linked to what they caption, and table grids with merged
 /// cells. It's the data a renderer needs, in any UI toolkit.
@@ -94,8 +94,8 @@ public struct ResolvedDocument: Decodable, Sendable {
 
     public enum ResolveError: Error { case failed }
 
-    /// Parse and resolve `markdown` (by default with the docma dialect).
-    /// `config` is optional series YAML (a `docma.yml`) that the frontmatter
+    /// Parse and resolve `markdown` (by default with the all-extensions preset).
+    /// `config` is optional document configuration YAML that the frontmatter
     /// overrides.
     /// Resolve a live document's current parse: nothing is parsed again, so
     /// after edits this costs only the resolve passes. The document's
@@ -113,7 +113,7 @@ public struct ResolvedDocument: Decodable, Sendable {
         self = try JSONDecoder().decode(ResolvedDocument.self, from: Data(bytes: out, count: n))
     }
 
-    public init(markdown: String, config: String? = nil, options: MarkdownOptions = .docma) throws {
+    public init(markdown: String, config: String? = nil, options: MarkdownOptions = .all) throws {
         let data: Data = try markdown.utf8CString.withUnsafeBufferPointer { md in
             let mdLen = md.count - 1
             let call: (UnsafePointer<CChar>?, Int) -> UnsafeMutablePointer<CChar>? = { cfg, cfgLen in

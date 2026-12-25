@@ -87,7 +87,7 @@ fn randomCanvas(a: std.mem.Allocator, r: std.Random) !cv.Canvas {
 
 fn roundTrip(a: std.mem.Allocator, r: std.Random, c: *cv.Canvas, non_portable: *usize, rejected: *usize) !void {
     var diag: cv.Diagnostic = .{};
-    const opts = [_]zmd.Options{ .gfm, .all, .docma, .commonmark };
+    const opts = [_]zmd.Options{ .gfm, .all, .commonmark };
     const parse = opts[r.uintLessThan(usize, opts.len)];
     const texts = try a.alloc(?[]const u8, c.nodes.len);
     for (c.nodes, texts) |n, *t| t.* = n.text;

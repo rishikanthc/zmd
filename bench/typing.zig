@@ -5,7 +5,7 @@
 //!                incremental re-parsing)
 //!   incremental  `Document.edit`
 //! Each document is measured at three sizes (its first 20 KB, a note; 200
-//! KB; the whole file), all with the docma dialect.
+//! KB; the whole file), all with the all-extensions preset.
 //!
 //!   zig build bench-typing && zig-out/bin/zmd-typing bench/corpus/*.md
 
@@ -71,18 +71,18 @@ fn run(io: std.Io, text: []const u8) !Result {
     defer parser.deinit();
     var nodes: std.ArrayList(zmd.Node) = .empty;
     defer nodes.deinit(alloc);
-    try parser.parse(buf.items, .docma, &nodes); // warm
+    try parser.parse(buf.items, .all, &nodes); // warm
     for (at) |a| {
         for (0..word.len * 2) |k| {
             const t0 = now(io);
             if (k < word.len) try buf.insert(alloc, a + k, word[k]) else _ = buf.orderedRemove(a + word.len * 2 - k - 1);
-            try parser.parse(buf.items, .docma, &nodes);
+            try parser.parse(buf.items, .all, &nodes);
             try full_ns.append(alloc, now(io) - t0);
         }
     }
 
     // incremental
-    const d = try zmd.Document.create(alloc, text, .docma);
+    const d = try zmd.Document.create(alloc, text, .all);
     defer d.destroy();
     d.verify = false;
     var partial: usize = 0;

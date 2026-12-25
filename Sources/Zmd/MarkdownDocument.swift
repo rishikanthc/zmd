@@ -30,12 +30,10 @@ public struct MarkdownOptions: OptionSet, Sendable, Hashable {
 
     public static let commonMark: MarkdownOptions = []
     public static let gfm: MarkdownOptions = [.tables, .strikethrough, .taskLists, .autolinks]
-    /// GFM plus math, wiki links, callouts, frontmatter and footnotes (mirrors `Options.all`).
-    public static let all = MarkdownOptions(rawValue: 0x1FF)
-    /// The docma dialect (mirrors `Options.docma`).
-    public static let docma: MarkdownOptions = [.tables, .strikethrough, .taskLists, .autolinks, .math, .callouts,
-                                                .frontmatter, .footnotes, .attributes, .divs, .definitionLists,
-                                                .crossReferences]
+    /// Every supported extension (mirrors `Options.all`).
+    public static let all: MarkdownOptions = [.tables, .strikethrough, .taskLists, .autolinks, .math, .wikiLinks,
+                                              .callouts, .frontmatter, .footnotes, .attributes, .divs,
+                                              .definitionLists, .crossReferences]
 }
 
 /// What a mutation re-parsed (mirrors `ZmdChange`; see src/incremental.zig).

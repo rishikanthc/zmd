@@ -80,10 +80,10 @@ import Testing
 }
 
 @Test func resolvesALiveDocumentWithSourceRanges() throws {
-    let doc = MarkdownDocument("---\ntitle: T\n---\n## Intro\n\nText.\n\n## Más\n", options: .docma)
+    let doc = MarkdownDocument("---\ntitle: T\n---\n## Intro\n\nText.\n\n## Más\n", options: .all)
     try doc.replace(utf8Range: 32..<32, with: " more")
     let live = try ResolvedDocument(document: doc)
-    let parsed = try ResolvedDocument(markdown: doc.text, options: .docma)
+    let parsed = try ResolvedDocument(markdown: doc.text, options: .all)
     #expect(live.title == "T")
     #expect(live.toc == parsed.toc)
     #expect(live.toc.map(\.text) == ["Intro", "Más"])

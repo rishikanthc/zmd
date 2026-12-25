@@ -600,7 +600,7 @@ test "canvas file: open divs are closed innermost first" {
     const a = arena.allocator();
     var c = try testCanvas(a, &.{ "::: outer\n:::: inner\n```\ncode", "after" });
     var diag: format.Diagnostic = .{};
-    const saved = try save(a, &c, .{ .parse = .docma }, &diag);
+    const saved = try save(a, &c, .{ .parse = .all }, &diag);
     const body = saved.bytes[saved.body_start..];
     try testing.expect(std.mem.indexOf(u8, body, "code\n```\n::::\n:::\n") != null);
     try testing.expectEqual(@as(usize, 0), saved.not_portable.len);

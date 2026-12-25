@@ -3,7 +3,7 @@
 //!
 //!   source ──parse──▶ nodes ──doc.build──▶ Doc ──exporter──▶ html / latex / json
 //!
-//! `Doc.build` parses with the docma dialect, merges the frontmatter over the
+//! `Doc.build` parses with the all-extensions preset, merges the frontmatter over the
 //! series config (`meta`), then analyses the tree once:
 //!   - links `{…}` attribute lines and `: captions` to their blocks;
 //!   - numbers parts (I, II), sections (01), subsections (2.1), appendices
@@ -40,7 +40,7 @@ const Value = yaml.Value;
 pub const Options = struct {
     /// Series config; the page frontmatter is merged over it.
     config: Value = .{ .map = &.{} },
-    parse: node.Options = .docma,
+    parse: node.Options = .all,
 };
 
 /// Parse and resolve `src`. All memory comes from `arena`.

@@ -10,6 +10,7 @@ _Static_assert(sizeof(ZmdNode) == 36, "ZmdNode size");
 _Static_assert(offsetof(ZmdNode, off) == 12, "ZmdNode.off");
 _Static_assert(offsetof(ZmdNode, aux_len) == 32, "ZmdNode.aux_len");
 _Static_assert(sizeof(ZmdChange) == 32, "ZmdChange size");
+_Static_assert(ZMD_OPT_ALL == 0x1FFFu, "all extensions option ABI");
 
 static const ZmdNode *find(const ZmdNode *n, size_t count, uint16_t kind) {
     for (size_t i = 0; i < count; i++) if (n[i].kind == kind) return &n[i];

@@ -209,11 +209,6 @@ pub const Options = packed struct(u32) {
 
     pub const commonmark: Options = .{ .tables = false, .strikethrough = false, .tasklists = false, .autolinks = false };
     pub const gfm: Options = .{};
-    /// GFM plus the note-taking extensions: math, wiki links, callouts,
-    /// frontmatter and footnotes. Not the docma structural extensions.
-    pub const all: Options = .{ .math = true, .wikilinks = true, .callouts = true, .frontmatter = true, .footnotes = true };
-    /// The docma dialect: GFM, math, callouts, frontmatter, footnotes, and
-    /// the structural extensions (attributes, divs, deflists/captions,
-    /// xrefs and citations).
-    pub const docma: Options = .{ .math = true, .callouts = true, .frontmatter = true, .footnotes = true, .attributes = true, .divs = true, .deflists = true, .xrefs = true };
+    /// Every supported extension. Use individual flags to select a subset.
+    pub const all: Options = .{ .math = true, .wikilinks = true, .callouts = true, .frontmatter = true, .footnotes = true, .attributes = true, .divs = true, .deflists = true, .xrefs = true };
 };

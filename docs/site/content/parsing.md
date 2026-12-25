@@ -14,7 +14,11 @@ defer nodes.deinit(gpa);
 try parser.parse(src, .gfm, &nodes);
 ```
 
-Choose `.commonmark`, `.gfm`, `.all`, `.docma`, or a custom options value to control syntax. Enable only the extensions your application intends to support.
+Choose `.commonmark`, `.gfm`, `.all`, or a custom options value to control syntax. Enable only the extensions your application intends to support.
+
+The `all` preset enables every supported extension: GFM plus math, wiki links, callouts, frontmatter, footnotes, attributes, fenced containers, definition lists, captions, and cross-references. Resolved documents use this preset by default; applications can supply their own parse options.
+
+The same preset is available as `--all` in the CLI, `ZMD_OPT_ALL` in C, and `MarkdownOptions.all` in Swift. Individual extension flags remain independent of any preset.
 
 ## Understand source ranges
 

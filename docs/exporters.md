@@ -131,8 +131,6 @@ without it the code is the function's body (`root`, `ctx` in scope);
 `export` on helpers is dropped; `import` isn't supported. The mount function
 gets `(root, ctx)`, `ctx = { id, name, data, ui, asset(path), json(path), text(path) }`.
 ```` ```{=js} ```` / ```` ```{=css} ```` blocks anywhere add page code and style.
-Scripts written against the older `docma.widget` / `docma.widgets` globals
-run unchanged.
 Once mounted, a widget whose content is wider than its box is marked
 `data-overflow`, with the width it needs in `--widget-need`, for a style to let
 it break out (`.column` opts out; `zmd.fit(root)` measures again).

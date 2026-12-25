@@ -1,7 +1,7 @@
 import CZmd
 import Foundation
 
-/// A docma Markdown document as vanilla, semantic HTML: the body alone, or
+/// A resolved Markdown document as vanilla, semantic HTML: the body alone, or
 /// a page with the title block mapped from the front matter. Styling is a
 /// theme's: pass its stylesheets and scripts.
 ///
@@ -27,7 +27,7 @@ public enum HTMLPage {
     ///   - head: raw HTML in `<head>`, before the stylesheets.
     ///   - styles: stylesheet URLs, before the document's own `styles:`.
     ///   - scripts: script URLs (deferred), before the document's own `scripts:`.
-    public static func render(markdown: String, config: String? = nil, options: MarkdownOptions = .docma,
+    public static func render(markdown: String, config: String? = nil, options: MarkdownOptions = .all,
                               chrome: Chrome = .article, slug: String = "", head: String = "",
                               styles: [String] = [], scripts: [String] = []) throws -> String {
         // C strings that live for the call

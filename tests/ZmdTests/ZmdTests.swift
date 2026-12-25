@@ -40,7 +40,7 @@ import Testing
 
 @Test func editsInsideAListNameTheList() throws {
     let items = (0..<40).map { "- item \($0)" }.joined(separator: "\n")
-    let doc = MarkdownDocument("# List\n\n" + items + "\n", options: .docma)
+    let doc = MarkdownDocument("# List\n\n" + items + "\n", options: .all)
     let at = (doc.text as NSString).range(of: "item 20").location + 4
     let change = try doc.replace(utf16Range: NSRange(location: at, length: 0), with: "x")
     #expect(!change.isFull)

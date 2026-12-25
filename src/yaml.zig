@@ -1,4 +1,4 @@
-//! The YAML subset docma reads (series config and page frontmatter):
+//! The YAML subset zmd reads (document configuration and frontmatter):
 //!
 //!   key: plain or "quoted" or 'quoted' scalar     # comments
 //!                      ("…": \" \\ \n \t \xNN \uNNNN … ; '…': '' is a quote)

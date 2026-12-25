@@ -151,11 +151,11 @@ export fn zmd_node_size() usize {
     return @sizeOf(zmd.Node);
 }
 
-/// Parse `utf8` (by default with the docma dialect) and resolve it (numbering, ids,
+/// Parse `utf8` (by default with the all-extensions preset) and resolve it (numbering, ids,
 /// contents, labels, captions, table grids), returning the resolved document
 /// as JSON (the zmd.exporters.json format). `config_yaml` is optional series
 /// config that the frontmatter is merged over. `options` are ZMD_OPT_* bits;
-/// 0 means ZMD_OPT_DOCMA. NUL-terminated, caller frees with zmd_free; NULL on
+/// 0 means ZMD_OPT_ALL. NUL-terminated, caller frees with zmd_free; NULL on
 /// error (bad config YAML, out of memory).
 export fn zmd_resolve_json(utf8: ?[*]const u8, len: usize, config_yaml: ?[*]const u8, config_len: usize, options: u32, out_len: ?*usize) ?[*:0]u8 {
     var arena = std.heap.ArenaAllocator.init(host);
@@ -167,7 +167,7 @@ export fn zmd_resolve_json(utf8: ?[*]const u8, len: usize, config_yaml: ?[*]cons
         var diag: zmd.yaml.Diagnostic = .{};
         config = zmd.yaml.parse(a, p[0..config_len], &diag) catch return null;
     };
-    const parse: zmd.Options = if (options == 0) .docma else optsFrom(options);
+    const parse: zmd.Options = if (options == 0) .all else optsFrom(options);
     const d = zmd.doc.build(a, src, .{ .config = config, .parse = parse }) catch return null;
     const json = (zmd.exporters.json.render(a, &d, .{}) catch return null).bytes;
     const out = host.allocSentinel(u8, json.len, 0) catch return null;
@@ -255,7 +255,7 @@ export fn zmd_resolve_html(utf8: ?[*]const u8, len: usize, config_yaml: ?[*]cons
         var diag: zmd.yaml.Diagnostic = .{};
         config = zmd.yaml.parse(a, p[0..config_len], &diag) catch return null;
     };
-    const parse: zmd.Options = if (options == 0) .docma else optsFrom(options);
+    const parse: zmd.Options = if (options == 0) .all else optsFrom(options);
     const d = zmd.doc.build(a, src, .{ .config = config, .parse = parse }) catch return null;
     var opts: zmd.exporters.html.Options = .{};
     if (page) |po| if (po.chrome != 2) {

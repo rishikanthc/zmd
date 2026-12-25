@@ -1440,7 +1440,7 @@ test "html: widgets inline and split" {
     const Files = struct {
         fn read(_: ?*anyopaque, path: []const u8) anyerror!?[]const u8 {
             const table = [_][2][]const u8{
-                .{ "lib/board.js", "docma.widget(\"poolW\", function (root, data, ui) {});" },
+                .{ "lib/board.js", "zmd.widget(\"poolW\", function (root, ctx) {});" },
                 .{ "lib/board.css", ".pool { margin: 0 }" },
                 .{ "w/gauge.js", "export default (root, ctx) => { root.append(ctx.asset('img/dot.png')) }" },
                 .{ "data/a.json", "{\"x\":1}" },
@@ -1465,7 +1465,7 @@ test "html: widgets inline and split" {
         "\"data/a.json\":\"data:application/json;base64,eyJ4IjoxfQ==\"",
         "\"img/dot.png\":\"data:image/png;base64,UE5H\"",
         "window.zmd = {",
-        "docma.widget(\"poolW\"",
+        "zmd.widget(\"poolW\"",
         "window.shared = 1;",
         "zmd.define(\"count\", function () {\nlet __default;\n__default = function (root, { data }) {",
         "zmd.define(\"w/gauge.js\", function () {",

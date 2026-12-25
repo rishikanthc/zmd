@@ -55,10 +55,11 @@ pub fn main(init: std.process.Init) !void {
         } else {
             for (0..r.uintLessThan(usize, 400)) |_| try buf.appendSlice(gpa, tokens[r.uintLessThan(usize, tokens.len)]);
         }
-        const opts: zmd.Options = switch (r.uintLessThan(u8, 3)) {
+        const opts: zmd.Options = switch (r.uintLessThan(u8, 4)) {
             0 => @bitCast(r.int(u32) & 0x1FFF),
-            1 => .docma,
-            else => .all,
+            1 => .all,
+            2 => .gfm,
+            else => .commonmark,
         };
         const d = try zmd.Document.create(gpa, buf.items, opts);
         defer d.destroy();

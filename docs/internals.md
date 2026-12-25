@@ -94,7 +94,7 @@ before it differ from the old parse moved by the edit. An editor restyles
 
 **Cost of a keystroke** (`zig build bench-typing && zig-out/bin/zmd-typing
 bench/corpus/*.md`: a word typed and backspaced a key at a time at 300 places,
-docma dialect, Apple M4 Pro). Median µs per keystroke, full re-parse →
+structural extensions enabled, wiki links disabled, Apple M4 Pro). Median µs per keystroke, full re-parse →
 incremental:
 
 | corpus | 20 KB | 200 KB | whole file |

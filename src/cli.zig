@@ -1,7 +1,7 @@
 //! zmd CLI: markdown on stdin (or FILE) → HTML or an AST dump, or a
 //! resolved document exported through one of the exporters.
 //!
-//!   zmd [--ast] [--commonmark | --all | --docma] [--math] [--wikilinks] [FILE]
+//!   zmd [--ast] [--commonmark | --all] [--math] [--wikilinks] [FILE]
 //!   zmd --to html|latex|typst|json|epub|docx [FILE]
 //!   zmd canvas inspect|to-canvas|from-canvas [FILE]
 //!   zmd template render|batch|validate|help ...
@@ -9,7 +9,7 @@
 //!
 //! Without --to: the raw parse, GFM by default; md2html-compatible on
 //! stdin/stdout, which is how the conformance runner drives it. With --to:
-//! the docma dialect, resolved, through zmd's vanilla exporters. Images and
+//! the all-extensions preset, resolved, through zmd's vanilla exporters. Images and
 //! other files a document names are read relative to FILE (or the current
 //! directory for stdin).
 //!
@@ -29,7 +29,7 @@ const template_cli = @import("template_cli.zig");
 const version = @import("build_options").version;
 
 const usage =
-    \\usage: zmd [--ast] [--commonmark|--all|--docma] [--math] [--wikilinks] [FILE]
+    \\usage: zmd [--ast] [--commonmark|--all] [--math] [--wikilinks] [FILE]
     \\       zmd --to html|latex|typst|json|epub|docx [FILE]
     \\       zmd canvas inspect|to-canvas|from-canvas [FILE]
     \\       zmd template render|batch|validate|help ...
@@ -37,7 +37,8 @@ const usage =
     \\
     \\Reads FILE, or stdin. Without --to, writes the raw parse as HTML (GFM by
     \\default) or, with --ast, as a tree. With --to, resolves the document
-    \\(docma dialect) and exports it; epub and docx are binary.
+    \\(all extensions by default) and exports it; epub and docx are binary.
+    \\Syntax options also apply to exports, e.g. --to html --commonmark.
     \\
 ;
 
@@ -54,7 +55,9 @@ pub fn main(init: std.process.Init) !void {
     }
     if (args.len > 1 and (std.mem.eql(u8, args[1], "--version") or std.mem.eql(u8, args[1], "-v"))) return write(io, "zmd " ++ version ++ "\n");
 
-    var opts: zmd.Options = .gfm;
+    var preset: ?zmd.Options = null;
+    var math = false;
+    var wikilinks = false;
     var ast = false;
     var to: ?Format = null;
     var path: ?[]const u8 = null;
@@ -68,15 +71,17 @@ pub fn main(init: std.process.Init) !void {
         } else if (std.mem.eql(u8, a, "--ast")) {
             ast = true;
         } else if (std.mem.eql(u8, a, "--commonmark")) {
-            opts = .commonmark;
+            preset = .commonmark;
+            math = false;
+            wikilinks = false;
         } else if (std.mem.eql(u8, a, "--all")) {
-            opts = .all;
-        } else if (std.mem.eql(u8, a, "--docma")) {
-            opts = .docma;
+            preset = .all;
+            math = false;
+            wikilinks = false;
         } else if (std.mem.eql(u8, a, "--math")) {
-            opts.math = true;
+            math = true;
         } else if (std.mem.eql(u8, a, "--wikilinks")) {
-            opts.wikilinks = true;
+            wikilinks = true;
         } else if (std.mem.eql(u8, a, "-h") or std.mem.eql(u8, a, "--help")) {
             return write(io, usage);
         } else if (a.len > 1 and a[0] == '-') {
@@ -86,10 +91,14 @@ pub fn main(init: std.process.Init) !void {
         } else path = a;
     }
 
+    var opts = preset orelse (if (to != null) zmd.Options.all else zmd.Options.gfm);
+    opts.math = opts.math or math;
+    opts.wikilinks = opts.wikilinks or wikilinks;
+
     const input = readInput(io, gpa, path);
     defer gpa.free(input);
 
-    if (to) |format| return exportDoc(io, gpa, input, path, format);
+    if (to) |format| return exportDoc(io, gpa, input, path, format, opts);
 
     var parser = zmd.Parser.init(gpa);
     defer parser.deinit();
@@ -200,13 +209,13 @@ const Files = struct {
 };
 
 /// Resolve `input` and export it through a vanilla exporter; warnings to stderr.
-fn exportDoc(io: std.Io, gpa: std.mem.Allocator, input: []const u8, path: ?[]const u8, format: Format) !void {
+fn exportDoc(io: std.Io, gpa: std.mem.Allocator, input: []const u8, path: ?[]const u8, format: Format, parse: zmd.Options) !void {
     var arena = std.heap.ArenaAllocator.init(gpa);
     defer arena.deinit();
     const a = arena.allocator();
     var files: Files = .{ .io = io, .a = a, .dir = if (path) |p| std.fs.path.dirname(p) orelse "." else "." };
     const reader: zmd.exporters.core.FileReader = .{ .ctx = &files, .read = Files.read };
-    const d = try zmd.doc.build(a, input, .{});
+    const d = try zmd.doc.build(a, input, .{ .parse = parse });
     const out = switch (format) {
         .html => try zmd.exporters.html.render(a, &d, .{ .standalone = true }),
         .latex => try zmd.exporters.latex.render(a, &d, .{ .standalone = true }),

@@ -34,8 +34,7 @@
 //!
 //! `asset(path)` is a file's URL as the page has it: a data URL in a single
 //! file, a file beside the page when split. `json(path)` / `text(path)` fetch
-//! it. Scripts written against the older `docma.widget` / `docma.widgets`
-//! globals run as they are.
+//! it.
 
 const std = @import("std");
 const node = @import("../node.zig");
@@ -67,7 +66,7 @@ pub const Options = struct {
     list: ?Lister = null,
     /// Where files go when split; null: everything inline, one file.
     out: ?Sink = null,
-    /// More page scripts and styles than the frontmatter's (found by convention).
+    /// Additional page scripts and styles supplied by the application.
     scripts: []const []const u8 = &.{},
     /// HTML in a widget without fallback content, until it mounts (`{name}`: its name).
     placeholder: []const u8 = "",
@@ -157,7 +156,7 @@ pub fn module(a: Allocator, key: []const u8, code: []const u8, warnings: *std.Ar
     const keyj = try jsonString(a, key);
     if (has_default) {
         try out.print(a, "zmd.define({s}, function () {{\nlet __default;\n{s}\nreturn __default;\n}});\n", .{ keyj, body.items });
-    } else if (std.mem.indexOf(u8, code, "zmd.widget(") != null or std.mem.indexOf(u8, code, "docma.widget") != null) {
+    } else if (std.mem.indexOf(u8, code, "zmd.widget(") != null) {
         try out.appendSlice(a, code); // it registers its widgets itself
     } else {
         try out.print(a, "zmd.define({s}, function () {{\nreturn function (root, ctx) {{\nconst {{ data, ui, asset, json, text }} = ctx;\n{s}\n}};\n}});\n", .{ keyj, body.items });
@@ -216,8 +215,7 @@ pub fn mediaType(path: []const u8) []const u8 {
     return "application/octet-stream";
 }
 
-/// The runtime: `zmd.define`, `zmd.widget`, `zmd.start`, the `ui` helpers,
-/// and docma's API over them.
+/// The runtime: `zmd.define`, `zmd.widget`, `zmd.start`, and the `ui` helpers.
 pub const runtime = @embedFile("widgets.js");
 
 // ================================================================== tests
@@ -235,8 +233,8 @@ test "widgets: modules, parts, data" {
     const m2 = try module(a, "w2", "root.textContent = data.label;\n", &warns);
     try std.testing.expect(std.mem.indexOf(u8, m2, "return function (root, ctx) {\nconst { data, ui, asset, json, text } = ctx;\nroot.textContent = data.label;") != null);
 
-    const m3 = try module(a, "b", "docma.widget(\"x\", function (root) {});\n", &warns);
-    try std.testing.expectEqualStrings("docma.widget(\"x\", function (root) {});\n", m3);
+    const m3 = try module(a, "b", "zmd.widget(\"x\", function (root) {});\n", &warns);
+    try std.testing.expectEqualStrings("zmd.widget(\"x\", function (root) {});\n", m3);
 
     _ = try module(a, "w4", "import { x } from './lib.js';\nexport default () => {};\n", &warns);
     try std.testing.expectEqual(@as(usize, 1), warns.items.len);

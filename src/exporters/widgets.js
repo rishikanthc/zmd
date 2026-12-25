@@ -4,13 +4,12 @@
    zmd.start()               mount them all (called once the page's scripts ran)
    ctx = { id, name, data, ui, asset(path), json(path), text(path) }
    A widget whose content is wider than its column is marked data-overflow, with the
-   width it needs in --widget-need (a style can let it break out); .column opts out.
-   docma.widget(name, (root, data, ui) => …) and docma.widgets(skeletons, ui => …) run as they are. */
+   width it needs in --widget-need (a style can let it break out); .column opts out. */
 (function () {
   "use strict";
   if (window.zmd && window.zmd.start) return;
   var NS = "http://www.w3.org/2000/svg";
-  var modules = {}, named = {}, bundles = [], styled = {}, assets = null;
+  var modules = {}, named = {}, styled = {}, assets = null;
 
   var ui = {
     $: function (s, r) { return (r || document).querySelector(s); },
@@ -115,20 +114,6 @@
   }
 
   function start() {
-    // docma bundles: skeletons first, then the bundle's code, once
-    bundles.forEach(function (b) {
-      var used = false;
-      Object.keys(b.skeletons).forEach(function (name) {
-        ui.$$("[data-widget='" + name + "']:not([data-mounted])").forEach(function (root) {
-          root.innerHTML = b.skeletons[name];
-          root.setAttribute("data-mounted", "");
-          root.style.minHeight = "";
-          used = true;
-        });
-      });
-      if (used) { try { b.run(ui); } catch (e) { console.error("zmd: widget bundle failed", e); } }
-      Object.keys(b.skeletons).forEach(function (name) { ui.$$("[data-widget='" + name + "']").forEach(fitLater); });
-    });
     ui.$$("[data-widget]:not([data-mounted])").forEach(function (root) {
       var name = root.getAttribute("data-widget"), key = root.getAttribute("data-module");
       var fn = null;
@@ -148,11 +133,5 @@
     widget: function (name, fn) { named[name] = fn; },
     /** Measure a widget again after it changes size itself. */
     fit: fit
-  };
-  // docma's API: its widgets take (root, data, ui)
-  window.docma = window.docma || {
-    ui: ui,
-    widget: function (name, fn) { named[name] = function (root, ctx) { return fn(root, ctx.data, ui); }; },
-    widgets: function (skeletons, run) { bundles.push({ skeletons: skeletons, run: run }); }
   };
 })();

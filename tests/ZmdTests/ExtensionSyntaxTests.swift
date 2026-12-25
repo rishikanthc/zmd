@@ -3,8 +3,8 @@ import Foundation
 import Testing
 @testable import Zmd
 
-/// The Swift mirrors of the docma node kinds and options must match the C ABI.
-@Test func docmaKindsAndOptionsMatchTheCHeader() {
+/// The Swift mirrors of the extension node kinds and options must match the C ABI.
+@Test func extensionKindsAndOptionsMatchTheCHeader() {
     #expect(NodeKind.div.rawValue == UInt16(ZMD_DIV.rawValue))
     #expect(NodeKind.attributes.rawValue == UInt16(ZMD_ATTRIBUTES.rawValue))
     #expect(NodeKind.caption.rawValue == UInt16(ZMD_CAPTION.rawValue))
@@ -21,13 +21,13 @@ import Testing
     #expect(MarkdownOptions.divs.rawValue == ZMD_OPT_DIVS)
     #expect(MarkdownOptions.definitionLists.rawValue == ZMD_OPT_DEFLISTS)
     #expect(MarkdownOptions.crossReferences.rawValue == ZMD_OPT_XREFS)
-    // ZMD_OPT_DOCMA is a composite macro Swift can't import; rebuild it from the bits.
-    let docmaBits = ZMD_OPT_TABLES | ZMD_OPT_STRIKETHROUGH | ZMD_OPT_TASKLISTS | ZMD_OPT_AUTOLINKS | ZMD_OPT_MATH | ZMD_OPT_FOOTNOTES
+    let extensionBits = ZMD_OPT_TABLES | ZMD_OPT_STRIKETHROUGH | ZMD_OPT_TASKLISTS | ZMD_OPT_AUTOLINKS | ZMD_OPT_MATH | ZMD_OPT_WIKILINKS | ZMD_OPT_FOOTNOTES
         | ZMD_OPT_CALLOUTS | ZMD_OPT_FRONTMATTER | ZMD_OPT_ATTRIBUTES | ZMD_OPT_DIVS | ZMD_OPT_DEFLISTS | ZMD_OPT_XREFS
-    #expect(MarkdownOptions.docma.rawValue == docmaBits)
+    #expect(MarkdownOptions.all.rawValue == extensionBits)
+    #expect(MarkdownOptions.all.rawValue == ZMD_OPT_ALL)
 }
 
-@Test func parsesDocmaBlocks() {
+@Test func parsesExtensionBlocks() {
     let src = """
     ## Title {#s1 .appendix}
 
@@ -45,7 +45,7 @@ import Testing
     Term {.text-blue}
     : Definition.
     """
-    let doc = MarkdownDocument(src, options: .docma)
+    let doc = MarkdownDocument(src, options: .all)
     let kinds = doc.root.children.map(\.kind)
     #expect(kinds == [.heading, .attributes, .table, .caption, .div, .definitionList])
 
@@ -77,8 +77,8 @@ import Testing
     #expect(term.auxText == "{.text-blue}")
 }
 
-@Test func parsesDocmaInlines() {
-    let doc = MarkdownDocument("See [the *law*]{.cite} and [@fig1].\n", options: .docma)
+@Test func parsesExtensionInlines() {
+    let doc = MarkdownDocument("See [the *law*]{.cite} and [@fig1].\n", options: .all)
     let span = doc.allNodes.first { $0.kind == .span }!
     #expect(span.auxText == "{.cite}")
     #expect(span.text == "the *law*")
@@ -87,14 +87,14 @@ import Testing
     #expect(xref.auxText == "fig1")
 }
 
-@Test func docmaSyntaxIsOffByDefault() {
+@Test func extensionSyntaxIsOffByDefault() {
     let doc = MarkdownDocument("## Title {#x}\n\nTerm\n: def\n")
     #expect(doc.root.firstChild!.text == "Title {#x}")
     #expect(!doc.allNodes.contains { $0.kind == .definitionList || $0.kind == .attributes })
     #expect(!doc.allNodes.contains { $0.kind == .unknown })
 }
 
-@Test func docmaHtmlRendersNewKinds() {
-    let doc = MarkdownDocument("::: note\nA [b]{.k} c.\n:::\n", options: .docma)
+@Test func extensionHtmlRendersNewKinds() {
+    let doc = MarkdownDocument("::: note\nA [b]{.k} c.\n:::\n", options: .all)
     #expect(doc.html() == "<div class=\"note\">\n<p>A <span class=\"k\">b</span> c.</p>\n</div>\n")
 }

@@ -22,7 +22,7 @@ printf '# Hello from zmd\n\nOne source, many formats.\n' > hello.md
 zmd hello.md
 ```
 
-Without `--to`, zmd prints an HTML fragment using the GFM parser. With `--to`, it builds a resolved document using the docma dialect and runs an exporter:
+Without `--to`, zmd prints an HTML fragment using the GFM parser. With `--to`, it builds a resolved document using the all-extensions preset and runs an exporter. Syntax flags also apply to exports: use `--to html --commonmark` for CommonMark syntax, or choose individual extension flags in the library API:
 
 ```sh
 zmd --to html hello.md > hello.html

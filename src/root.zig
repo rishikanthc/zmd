@@ -12,7 +12,7 @@
 //!   - `doc`: the resolved document — numbering, ids, contents, captions,
 //!     cross-references, footnotes, citations, merged cells. Format-neutral.
 //!   - `exporters`: vanilla output formats over a `Doc`. Each takes
-//!     extensions, which is how a style layer (docma) flavors the output.
+//!     extensions, which is how an application customizes the output.
 //!
 //!   var p = zmd.Parser.init(gpa);
 //!   defer p.deinit();

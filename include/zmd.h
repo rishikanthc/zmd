@@ -112,8 +112,7 @@ typedef enum ZmdCallout {
 #define ZMD_OPT_XREFS         (1u << 12) /* [@id] cross-references, [@key; @key2, p. 4] citations */
 #define ZMD_OPT_COMMONMARK    0u
 #define ZMD_OPT_GFM           (ZMD_OPT_TABLES | ZMD_OPT_STRIKETHROUGH | ZMD_OPT_TASKLISTS | ZMD_OPT_AUTOLINKS)
-#define ZMD_OPT_ALL           0x1FFu /* GFM + math, wiki links, callouts, frontmatter, footnotes (bits 0-8) */
-#define ZMD_OPT_DOCMA         (ZMD_OPT_GFM | ZMD_OPT_MATH | ZMD_OPT_CALLOUTS | ZMD_OPT_FRONTMATTER | ZMD_OPT_FOOTNOTES | ZMD_OPT_ATTRIBUTES | ZMD_OPT_DIVS | ZMD_OPT_DEFLISTS | ZMD_OPT_XREFS)
+#define ZMD_OPT_ALL           0x1FFFu /* Every supported extension (bits 0-12). */
 
 /* Return codes */
 #define ZMD_OK       0
@@ -176,7 +175,7 @@ void  zmd_free(void *ptr);
  * labels, captions, table grids. Returns the resolved document as JSON
  * (zmd.exporters.json; see src/exporters/json.zig). `config_yaml` (may be
  * NULL) is series config the frontmatter is merged over. `options` are
- * ZMD_OPT_* bits; 0 means ZMD_OPT_DOCMA. NUL-terminated, free with zmd_free.
+ * ZMD_OPT_* bits; 0 means ZMD_OPT_ALL. NUL-terminated, free with zmd_free.
  * NULL on bad config YAML or no memory. */
 char *zmd_resolve_json(const char *utf8, size_t len, const char *config_yaml, size_t config_len,
                        uint32_t options, size_t *out_len);
@@ -211,9 +210,8 @@ typedef struct ZmdPageOptions {
 
 /* Parse and resolve as zmd_resolve_json, then export vanilla, semantic HTML:
  * a whole page (the head, the title block mapped from the front matter) per
- * `page`, or the body alone when `page` is NULL. Styling is the page's
- * (a theme such as docma's adds it). Math is
- * left as TeX (<span class="math">, <div class="math">). NUL-terminated,
+ * `page`, or the body alone when `page` is NULL. Styling is supplied by the
+ * application. Math is left as TeX (<span class="math">, <div class="math">). NUL-terminated,
  * free with zmd_free. NULL on bad config YAML or no memory. */
 char *zmd_resolve_html(const char *utf8, size_t len, const char *config_yaml, size_t config_len,
                        uint32_t options, const ZmdPageOptions *page, size_t *out_len);

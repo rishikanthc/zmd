@@ -45,6 +45,7 @@ jobs:
           test "$(printf '# Hi *there*' | zig-out/bin/zmd)" = "<h1>Hi <em>there</em></h1>"
           test "$(zig-out/bin/zmd template render -t '{{ x | upper }}' --set x=ok)" = "OK"
           zig-out/bin/zmd --version
+          python3 tests/cli_options.py
 
       - name: Build incremental edit fuzzer
         run: zig build fuzz-edit --summary all

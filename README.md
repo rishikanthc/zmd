@@ -24,7 +24,7 @@ See [docs/site/README.md](docs/site/README.md) to build or contribute to the sit
   which ones. A keystroke costs 1–20 µs where a full parse of the same file
   costs 25 µs–1 ms.
 - Opt-in extensions: `$math$`, `[[wiki links]]`, `> [!NOTE]` callouts, YAML
-  frontmatter, footnotes, and the structural `docma` dialect (`{#id .class}`
+  frontmatter, footnotes, and structural publishing extensions (`{#id .class}`
   attributes, `:::` containers, definition lists, captions, `[@id]`
   cross-references and citations).
 - Markdown canvases: a JSON Canvas 1.0 layout stored in a Markdown file's
@@ -59,7 +59,7 @@ zig build --help             # all steps (fuzzers, benchmarks, Apple slices, was
 ## Command line
 
 ```sh
-zmd note.md                       # HTML (GFM); --commonmark, --all, --docma pick a dialect
+zmd note.md                       # HTML (GFM); --commonmark, --all pick a preset
 zmd --ast note.md                 # the node tree
 zmd --to latex paper.md > paper.tex
 zmd --to docx report.md > report.docx   # html, latex, typst, json, epub, docx
@@ -88,7 +88,7 @@ var p = zmd.Parser.init(gpa);            // reusable; keeps its scratch buffers
 defer p.deinit();
 var nodes: std.ArrayList(zmd.Node) = .empty;
 defer nodes.deinit(gpa);
-try p.parse(src, .gfm, &nodes);          // .commonmark, .gfm, .all, .docma, or custom Options
+try p.parse(src, .gfm, &nodes);          // .commonmark, .gfm, .all, or custom Options
 try zmd.html.render(gpa, &out, src, nodes.items);
 ```
 
@@ -104,7 +104,7 @@ const change = try doc.edit(offset, deleted_len, "inserted text");
 Export a resolved document:
 
 ```zig
-const d = try zmd.doc.build(arena, src, .{});    // docma dialect by default
+const d = try zmd.doc.build(arena, src, .{});    // all-extensions preset by default
 const out = try zmd.exporters.latex.render(arena, &d, .{ .standalone = true });
 // out.bytes, out.warnings
 ```
@@ -216,7 +216,7 @@ personal notes, `spec` the CommonMark spec; the rest are synthetic
 (`bench/make_corpus.py`).
 
 Keystroke cost, median µs, full re-parse → incremental
-(`zig build bench-typing`, docma dialect):
+(`zig build bench-typing`; measured with structural extensions enabled and wiki links disabled):
 
 | corpus | 20 KB | 200 KB | whole file |
 |---|---|---|---|
