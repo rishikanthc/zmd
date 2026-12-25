@@ -1,0 +1,83 @@
+name: Documentation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'scripts/build-docs.py'
+      - 'scripts/check-docs.py'
+      - 'src/**'
+      - 'build.zig*'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'scripts/build-docs.py'
+      - 'scripts/check-docs.py'
+      - 'src/**'
+      - 'build.zig*'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - name: Build zmd and the custom documentation renderer
+        run: zig build install docs-render -Doptimize=ReleaseFast
+      - name: Generate articles and all six export formats
+        run: python3 scripts/build-docs.py
+      - name: Check links and generated documents
+        run: python3 scripts/check-docs.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zmd-documentation
+          path: dist/docs/
+          include-hidden-files: true
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: zmd-documentation
+          path: generated-docs
+      - name: Publish the generated bundle to docs-site
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          set -euo pipefail
+          # A separate index commits only generated output, with no source changes.
+          export GIT_INDEX_FILE="$RUNNER_TEMP/docs-index"
+          git read-tree --empty
+          git --work-tree="$GITHUB_WORKSPACE/generated-docs" add --all -- "$GITHUB_WORKSPACE/generated-docs"
+          tree=$(git write-tree)
+          parent=$(git ls-remote origin refs/heads/docs-site | cut -f1)
+          if [ -n "$parent" ]; then
+            git fetch origin docs-site
+            commit=$(printf 'Build documentation from %s\n' "$GITHUB_SHA" | git commit-tree "$tree" -p "$parent")
+          else
+            commit=$(printf 'Build documentation from %s\n' "$GITHUB_SHA" | git commit-tree "$tree")
+          fi
+          git push origin "$commit:refs/heads/docs-site"

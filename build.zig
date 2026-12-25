@@ -28,6 +28,17 @@ pub fn build(b: *std.Build) void {
     const cli = b.addExecutable(.{ .name = "zmd", .root_module = cli_mod });
     b.installArtifact(cli);
 
+    if (b.isRoot()) {
+        // Documentation uses the library's HTML extension API, not a second parser.
+        const docs_renderer = b.addExecutable(.{ .name = "zmd-docs-render", .root_module = b.createModule(.{
+            .root_source_file = b.path("docs/site/render.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{.{ .name = "zmd", .module = zmd_mod }},
+        }) });
+        b.step("docs-render", "Build the documentation HTML renderer").dependOn(&b.addInstallArtifact(docs_renderer, .{}).step);
+    }
+
     // Static library with the C ABI (include/zmd.h). No libc at build time:
     // malloc/free resolve against the app at link time.
     // The template engine (include/zmd_template.h) bundles PCRE2 (C), so it needs libc

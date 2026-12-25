@@ -5,6 +5,13 @@ source-mapped AST meant for editors (live styling, outlines, incremental
 re-parsing) and exports resolved documents to HTML, LaTeX, Typst, JSON, EPUB
 and DOCX. Bindings for C and Swift are included.
 
+[Documentation](https://rishikanthc.com/apps/zmd/) ·
+[Live editing demo](https://mdpad.ink/)
+
+The documentation is rendered by zmd itself. Every page can be downloaded in
+all six export formats, and the site includes a working custom exporter example.
+See [docs/site/README.md](docs/site/README.md) to build or contribute to the site.
+
 - CommonMark 0.31.2: 652/652 spec examples. GFM tables, strikethrough, task
   lists and autolinks.
 - Linear time on adversarial input, no recursion proportional to nesting.
