@@ -50,7 +50,7 @@ Create a small Markdown file:
 
 #zmd-code("sh", "printf '# Hello from zmd\\n\\nOne source, many formats.\\n' > hello.md\nzmd hello.md")
 
-Without #raw("--to");, zmd prints an HTML fragment using the GFM parser. With #raw("--to");, it builds a resolved document using the docma dialect and runs an exporter:
+Without #raw("--to");, zmd prints an HTML fragment using the GFM parser. With #raw("--to");, it builds a resolved document using the all\-extensions preset and runs an exporter. Syntax flags also apply to exports: use #raw("--to html --commonmark"); for CommonMark syntax, or choose individual extension flags in the library API:
 
 #zmd-code("sh", "zmd --to html hello.md > hello.html\nzmd --to docx hello.md > hello.docx\nzmd --to epub hello.md > hello.epub")
 

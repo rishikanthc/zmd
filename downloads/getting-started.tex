@@ -76,7 +76,7 @@ printf '# Hello from zmd\n\nOne source, many formats.\n' > hello.md
 zmd hello.md
 \end{Verbatim}
 
-Without \texttt{--to}, zmd prints an HTML fragment using the GFM parser. With \texttt{--to}, it builds a resolved document using the docma dialect and runs an exporter:
+Without \texttt{--to}, zmd prints an HTML fragment using the GFM parser. With \texttt{--to}, it builds a resolved document using the all-extensions preset and runs an exporter. Syntax flags also apply to exports: use \texttt{--to html --commonmark} for CommonMark syntax, or choose individual extension flags in the library API:
 
 \begin{Verbatim}[fontsize=\small]
 zmd --to html hello.md > hello.html

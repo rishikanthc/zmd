@@ -37,7 +37,7 @@ This note is rendered by a custom HTML container hook. Its content is ordinary M
 
 ## Syntax and compatibility
 
-zmd supports CommonMark and selected GitHub Flavored Markdown extensions, with opt-in math, wiki links, callouts, frontmatter, footnotes, and the structural docma dialect.
+zmd supports CommonMark and selected GitHub Flavored Markdown extensions, with opt-in math, wiki links, callouts, frontmatter, footnotes, and structural publishing extensions such as attributes, fenced containers, definition lists, captions, and cross-references.
 
 The repository reports 652/652 examples for CommonMark 0.31.2. Extension behavior has deliberate differences, so consult the [compatibility notes](https://rishikanthc.com/apps/zmd/compatibility.html) before replacing an existing parser.
 

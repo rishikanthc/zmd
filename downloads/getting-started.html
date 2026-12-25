@@ -26,7 +26,7 @@ zmd --version
 <pre><code class="language-sh">printf '# Hello from zmd\n\nOne source, many formats.\n' &gt; hello.md
 zmd hello.md
 </code></pre>
-<p>Without <code>--to</code>, zmd prints an HTML fragment using the GFM parser. With <code>--to</code>, it builds a resolved document using the docma dialect and runs an exporter:</p>
+<p>Without <code>--to</code>, zmd prints an HTML fragment using the GFM parser. With <code>--to</code>, it builds a resolved document using the all-extensions preset and runs an exporter. Syntax flags also apply to exports: use <code>--to html --commonmark</code> for CommonMark syntax, or choose individual extension flags in the library API:</p>
 <pre><code class="language-sh">zmd --to html hello.md &gt; hello.html
 zmd --to docx hello.md &gt; hello.docx
 zmd --to epub hello.md &gt; hello.epub

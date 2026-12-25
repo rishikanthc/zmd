@@ -80,7 +80,7 @@ Emission writes block and inline nodes into one pre\-order array; the HTML rende
 
 Each edit reports a #strong[change]; (#raw("ZmdChange"); \/ #raw("MarkdownChange");): the node slice and byte range it re\-parsed, before and after, and the container it sits in. It is a run of whole sibling blocks (top\-level blocks, or children of one top\-level container); outside it only the document node's length, the container's length, flags and #raw("next");, and the #raw("next"); link of the sibling before it differ from the old parse moved by the edit. An editor restyles #raw("doc.nsRange(change.range)"); (and the container's markup) and nothing else.
 
-#strong[Cost of a keystroke]; (#raw("zig build bench-typing && zig-out/bin/zmd-typing bench/corpus/*.md");: a word typed and backspaced a key at a time at 300 places, docma dialect, Apple M4 Pro). Median µs per keystroke, full re\-parse → incremental:
+#strong[Cost of a keystroke]; (#raw("zig build bench-typing && zig-out/bin/zmd-typing bench/corpus/*.md");: a word typed and backspaced a key at a time at 300 places, structural extensions enabled, wiki links disabled, Apple M4 Pro). Median µs per keystroke, full re\-parse → incremental:
 
 #zmd-table(columns: 4, classes: (), attrs: (:), table(
   columns: 4,

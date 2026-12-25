@@ -42,7 +42,11 @@ A reusable parser writes nodes into a flat array. This Zig example assumes an al
 
 #zmd-code("zig", "var parser = zmd.Parser.init(gpa);\ndefer parser.deinit();\nvar nodes: std.ArrayList(zmd.Node) = .empty;\ndefer nodes.deinit(gpa);\ntry parser.parse(src, .gfm, &nodes);")
 
-Choose #raw(".commonmark");, #raw(".gfm");, #raw(".all");, #raw(".docma");, or a custom options value to control syntax. Enable only the extensions your application intends to support.
+Choose #raw(".commonmark");, #raw(".gfm");, #raw(".all");, or a custom options value to control syntax. Enable only the extensions your application intends to support.
+
+The #raw("all"); preset enables every supported extension: GFM plus math, wiki links, callouts, frontmatter, footnotes, attributes, fenced containers, definition lists, captions, and cross\-references. Resolved documents use this preset by default; applications can supply their own parse options.
+
+The same preset is available as #raw("--all"); in the CLI, #raw("ZMD_OPT_ALL"); in C, and #raw("MarkdownOptions.all"); in Swift. Individual extension flags remain independent of any preset.
 
 #zmd-heading(2, num: "02", attrs: (:))[Understand source ranges] <s2>
 

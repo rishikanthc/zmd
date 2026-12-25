@@ -68,7 +68,11 @@ defer nodes.deinit(gpa);
 try parser.parse(src, .gfm, &nodes);
 \end{Verbatim}
 
-Choose \texttt{.commonmark}, \texttt{.gfm}, \texttt{.all}, \texttt{.docma}, or a custom options value to control syntax. Enable only the extensions your application intends to support.
+Choose \texttt{.commonmark}, \texttt{.gfm}, \texttt{.all}, or a custom options value to control syntax. Enable only the extensions your application intends to support.
+
+The \texttt{all} preset enables every supported extension: GFM plus math, wiki links, callouts, frontmatter, footnotes, attributes, fenced containers, definition lists, captions, and cross-references. Resolved documents use this preset by default; applications can supply their own parse options.
+
+The same preset is available as \texttt{--all} in the CLI, \texttt{ZMD\_OPT\_ALL} in C, and \texttt{MarkdownOptions.all} in Swift. Individual extension flags remain independent of any preset.
 
 \zmdnum{section}{02}\section{Understand source ranges}\label{s2}
 

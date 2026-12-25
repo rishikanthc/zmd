@@ -21,7 +21,9 @@ var nodes: std.ArrayList(zmd.Node) = .empty;
 defer nodes.deinit(gpa);
 try parser.parse(src, .gfm, &amp;nodes);
 </code></pre>
-<p>Choose <code>.commonmark</code>, <code>.gfm</code>, <code>.all</code>, <code>.docma</code>, or a custom options value to control syntax. Enable only the extensions your application intends to support.</p>
+<p>Choose <code>.commonmark</code>, <code>.gfm</code>, <code>.all</code>, or a custom options value to control syntax. Enable only the extensions your application intends to support.</p>
+<p>The <code>all</code> preset enables every supported extension: GFM plus math, wiki links, callouts, frontmatter, footnotes, attributes, fenced containers, definition lists, captions, and cross-references. Resolved documents use this preset by default; applications can supply their own parse options.</p>
+<p>The same preset is available as <code>--all</code> in the CLI, <code>ZMD_OPT_ALL</code> in C, and <code>MarkdownOptions.all</code> in Swift. Individual extension flags remain independent of any preset.</p>
 </section>
 <section id="s2">
 <h2><span class="secno">02</span> Understand source ranges</h2>

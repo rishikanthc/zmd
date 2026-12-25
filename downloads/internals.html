@@ -103,7 +103,7 @@ the container's length, flags and <code>next</code>, and the <code>next</code> l
 before it differ from the old parse moved by the edit. An editor restyles
 <code>doc.nsRange(change.range)</code> (and the container's markup) and nothing else.</p>
 <p><strong>Cost of a keystroke</strong> (<code>zig build bench-typing &amp;&amp; zig-out/bin/zmd-typing bench/corpus/*.md</code>: a word typed and backspaced a key at a time at 300 places,
-docma dialect, Apple M4 Pro). Median µs per keystroke, full re-parse →
+structural extensions enabled, wiki links disabled, Apple M4 Pro). Median µs per keystroke, full re-parse →
 incremental:</p>
 <table>
 <thead>
