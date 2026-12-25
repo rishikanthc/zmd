@@ -1,0 +1,100 @@
+\documentclass[11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array,longtable,booktabs,multirow}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+\usepackage{etoolbox}
+\usepackage{xparse}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6\baselineskip plus 2pt}
+\setlistdepth{9}
+\renewlist{itemize}{itemize}{9}
+\setlist[itemize]{label=\textbullet}
+\renewlist{enumerate}{enumerate}{9}
+\setlist[enumerate]{label=\arabic*.}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+% ---- zmd hooks: a style defines these; unstyled, content passes through.
+\makeatletter
+\newcommand{\zmdDefineBlock}[3]{\csdef{zmd@block@#1@begin}{#2}\csdef{zmd@block@#1@end}{#3}}
+\newcommand{\zmdDefineSpan}[2]{\csdef{zmd@span@#1}##1{#2}}
+\NewDocumentEnvironment{zmdblock}{m o}
+  {\par\def\zmdtitle{#2}\IfNoValueT{#2}{\def\zmdtitle{}}\ifcsdef{zmd@block@#1@begin}{\csuse{zmd@block@#1@begin}}{}}
+  {\ifcsdef{zmd@block@#1@end}{\csuse{zmd@block@#1@end}}{}\par}
+\newcommand{\zmdspan}[2]{\ifcsdef{zmd@span@#1}{\csuse{zmd@span@#1}{#2}}{#2}}
+% \zmdnum{figure}{A1}: the next \caption or \section shows the resolved number.
+\newcommand{\zmdnum}[2]{\csdef{the#1}{#2}}
+\newcommand{\zmdstrike}[1]{\begingroup\setbox0\hbox{#1}\rlap{\rule[0.5ex]{\wd0}{0.4pt}}\box0\endgroup}
+\newsavebox{\zmd@img}
+\newcommand{\zmdgraphic}[2][]{\sbox{\zmd@img}{\includegraphics[#1]{#2}}%
+  \ifdim\wd\zmd@img>\linewidth\sbox{\zmd@img}{\resizebox{\linewidth}{!}{\usebox{\zmd@img}}}\fi
+  \ifdim\ht\zmd@img>.7\textheight\sbox{\zmd@img}{\resizebox{!}{.7\textheight}{\usebox{\zmd@img}}}\fi
+  \usebox{\zmd@img}}
+\newcommand{\zmdcaption}[2]{\par\smallskip{\small\textbf{#1.} #2}\par}
+\makeatother
+% callouts: a title line in a quote; styles redefine callout-<kind>
+\newcommand{\zmdcalloutdefault}[1]{\zmdDefineBlock{callout-#1}{\begin{quote}\textbf{\zmdtitle}\par}{\end{quote}}}
+\zmdcalloutdefault{note}\zmdcalloutdefault{tip}\zmdcalloutdefault{important}
+\zmdcalloutdefault{warning}\zmdcalloutdefault{caution}
+\title{Intentional divergences from knap (TypeScript)}
+\author{Rishikanth Chandrasekaran}
+\date{}
+\hypersetup{pdftitle={Intentional divergences from knap (TypeScript)}}
+\begin{document}
+\maketitle
+
+The port targets knap's \emph{language behaviour} (the portable fixtures in \texttt{tests/template/render.json}
+and the recorded corpus), not JavaScript engine quirks. Each entry says what differs and why.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.283\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.224\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.268\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.224\linewidth-2\tabcolsep\relax}}
+\toprule
+\textbf{Area} & \textbf{knap (JS)} & \textbf{zmd (Zig)} & \textbf{Why} \\
+\midrule
+\endhead
+String length / slicing / truncation & UTF-16 code units & Unicode code points & Natural for UTF-8 strings; avoids splitting surrogate pairs \\
+Render limits (\texttt{maxOutputLength}, \texttt{maxValueLength}) & UTF-16 length & byte length & Cheap and deterministic \\
+Lowercasing for \texttt{contains}, similarity hints & Unicode \texttt{toLowerCase} & ASCII case folding & No Unicode case tables in Zig std \\
+Dates & dayjs, host timezone and locale & UTC, English names & Deterministic output \\
+Regex & JavaScript \texttt{RegExp} & vendored PCRE2, JS patterns translated (\texttt{text\_regex.zig}) & No regex in Zig std \\
+Async filters and resolvers & \texttt{Promise}-based & synchronous callbacks & Zig has no event loop requirement here \\
+Object/array \texttt{==} & JavaScript reference equality & same (identity), but distinct empty arrays may compare equal & Allocation detail \\
+Variables passed to \texttt{render} & mutated by \texttt{\{\% set \%\}} & copied first & Caller data stays untouched \\
+\bottomrule
+\end{longtable}
+
+\zmdnum{section}{01}\section{Filter-level notes (from the port)}\label{s1}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.257\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.370\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.373\linewidth-2\tabcolsep\relax}}
+\toprule
+\textbf{Filter(s)} & \textbf{Difference} & \textbf{Why} \\
+\midrule
+\endhead
+\texttt{length}, \texttt{slice} (string), \texttt{reverse} (string) & Count/reverse by Unicode code point. The reference turns an emoji into lone surrogates when reversing. & Strings are UTF-8; code points are the natural unit \\
+\texttt{map} & A string-literal expression such as \texttt{x =\textgreater{} "\textless{}\$\{x\}\textgreater{}"} inserts the item literally; the reference runs it through JS \texttt{String.replace}, so \texttt{\$\&}/\texttt{\$\$} inside an item would be interpreted & JS replacement-pattern quirk \\
+\texttt{footnote} & Footnote ids lowercase ASCII only & No Unicode case tables in Zig std \\
+\texttt{fragment\_link} & Uses a local PCRE2-based \texttt{strip\_md}: \texttt{\textbackslash{}w} is ASCII, \texttt{\textbackslash{}s} is PCRE's Unicode whitespace, \texttt{.}/\texttt{\textasciicircum{}}/\texttt{\$} use \texttt{\textbackslash{}r}/\texttt{\textbackslash{}n} only as line ends & Regex dialect \\
+\texttt{hard\_break} & Only \texttt{\textbackslash{}r} and \texttt{\textbackslash{}n} start a line (not U+2028/U+2029) & Regex dialect \\
+\texttt{table} & Inputs that make the reference throw a JS exception (null rows, non-array rows after an array first row) emit the "Could not parse value as JSON table data" warning and return the input unchanged & Reconstructed from the source; no reference test or fuzz case exercises it \\
+\texttt{link} & On an array of objects each object's entries are joined with \texttt{,}, as in the reference & Kept for parity \\
+Regex-taking filters & PCRE2 syntax (a superset of JavaScript's for common patterns); no \texttt{lastIndex} state & Vendored engine \\
+\texttt{replace}, \texttt{split} & Regexes are translated from JavaScript to PCRE2 (\texttt{text\_regex.zig}: ASCII \texttt{\textbackslash{}w \textbackslash{}d \textbackslash{}s \textbackslash{}b}, JS line terminators). An astral character is one code point, so empty matches and \texttt{split('')} never fall inside a surrogate pair & Code-point strings \\
+\texttt{safe\_name} & The 245-character cut counts code points & Code-point strings \\
+\texttt{truncate} & Approximate grapheme segmentation (combining marks, ZWJ emoji, flags, Hangul, variation selectors) instead of \texttt{Intl.Segmenter} & No ICU in Zig std \\
+\texttt{upper}, \texttt{lower}, \texttt{capitalize}, \texttt{title} & Case tables for ASCII, Latin-1/Extended, Greek, Cyrillic, Armenian (plus ß→SS, ligatures, final sigma); other scripts unchanged & No Unicode tables in Zig std \\
+Regex error messages & V8 wording for common mistakes (\texttt{Unterminated group}, \texttt{Nothing to repeat}, …); rarer errors use PCRE2's text & Different engine \\
+\texttt{date} & UTC and English only. Formats lacking year/day fill from the real current UTC date, as dayjs does. Tokens \texttt{z}, \texttt{zzz}, \texttt{gggg} fail with \texttt{unsupported date format token} (the reference throws a minifier-dependent TypeError because those dayjs plugins are not loaded) & Deterministic output \\
+\texttt{calc}, \texttt{number\_format} & \texttt{pow} via libc; \texttt{toFixed} is exact big-integer arithmetic (\texttt{1.005} → \texttt{1.00}) & Matches V8 \\
+\bottomrule
+\end{longtable}
+\end{document}

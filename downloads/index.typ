@@ -47,6 +47,8 @@ Use the parser when you need to understand a document. Use a live document when 
   [Parser], [A flat AST, content ranges, and markup ranges in UTF\-8 bytes], 
   [Live document], [Incremental edits and a report of the affected range], 
   [Resolved document], [Shared numbering, cross\-references, citations, and table structure], 
+  [Canvases], [JSON Canvas layout with Markdown card content and live editing], 
+  [Templates], [Data\-driven Markdown generation with variables, filters, and logic], 
   [Exporters], [HTML, LaTeX, Typst, JSON, EPUB, and DOCX], 
 ))
 
@@ -56,6 +58,8 @@ The layers can be used independently. A text editor does not need to use the exp
 
 #list(tight: true,
   [#strong[Build an editor.]; Read #link("https://rishikanthc.com/apps/zmd/parsing.html")[Parsing and editing]; for source ranges and incremental updates.],
+  [#strong[Build a canvas editor.]; Read #link("https://rishikanthc.com/apps/zmd/canvas.html")[Markdown canvases]; for layout, conversion, and card editing.],
+  [#strong[Generate Markdown from data.]; Read #link("https://rishikanthc.com/apps/zmd/templates.html")[Templates]; for the language, custom filters, and export pipeline.],
   [#strong[Publish a document.]; Read #link("https://rishikanthc.com/apps/zmd/exports.html")[Exporting documents]; for the six formats and their trade\-offs.],
   [#strong[Control the output.]; Read #link("https://rishikanthc.com/apps/zmd/customization.html")[Customizing exports]; for renderer hooks and styling.],
   [#strong[Try the command line.]; Follow #link("https://rishikanthc.com/apps/zmd/getting-started.html")[Getting started]; to install and convert your first file.],

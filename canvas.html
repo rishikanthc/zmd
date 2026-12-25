@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markdown canvases · zmd</title><meta name="description" content="zmd documentation: Markdown canvases. An incremental Markdown engine with customizable multi-format exports.">
+<meta name="generator" content="zmd 0.3.1"><link rel="canonical" href="https://rishikanthc.com/apps/zmd/canvas.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="assets/fonts/InclusiveSans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/docs.css"><script defer src="assets/docs.js"></script>
+</head><body><a class="skip" href="#content">Skip to content</a><div class="page">
+<header class="masthead"><a class="wordmark" href="index.html">zmd</a><nav aria-label="Project links"><a href="https://github.com/rishikanthc/zmd">GitHub</a><a href="https://mdpad.ink/">mdpad</a></nav></header>
+<nav class="chapters" aria-label="Documentation"><a href="index.html">Introduction</a><a href="getting-started.html">Getting started</a><a href="parsing.html">Parsing</a><a href="canvas.html" aria-current="page">Canvases</a><a href="templates.html">Templates</a><a href="exports.html">Exports</a><a href="customization.html">Customization</a></nav>
+<main id="content"><article><section class="part" id="part1">
+<h1>Markdown canvases</h1>
+<p>A <strong>Markdown canvas</strong> is an infinite-canvas document (cards placed on a 2-D
+plane, joined by edges) stored as one ordinary Markdown file:</p>
+<ul>
+<li>the <strong>body</strong> is plain Markdown holding every text card's content, readable
+and editable in any Markdown editor;</li>
+<li>one <strong>frontmatter key</strong>, <code>canvas:</code>, holds the layout: positions, sizes,
+colors, edges, and where each card's Markdown sits in the body.</li>
+</ul>
+<p>The layout is <a href="https://jsoncanvas.org/spec/1.0/">JSON Canvas 1.0</a> (the format
+of Obsidian's <code>.canvas</code> files) with one change: a text node points into the
+body by byte range instead of carrying its text. A Markdown canvas and a
+<code>.canvas</code> file can therefore represent the same canvas data. Conversion preserves
+node content, geometry, edges, and extension fields, rather than JSON whitespace
+or key formatting. The <code>canvas:</code> envelope and byte ranges are zmd's storage
+extension; they are not part of the JSON Canvas 1.0 specification.</p>
+<p>zmd supplies the data model, editing operations, and conversion tools. Your
+application supplies the canvas interface and drawing code.</p>
+</section>
+<section id="s1">
+<h2 id="try-a-canvas">Try a canvas<a class="heading-anchor" href="#try-a-canvas" aria-label="Link to Try a canvas">#</a></h2>
+<p>Download the <a href="examples/project.canvas">two-card JSON Canvas example</a>, then run:</p>
+<pre><code class="language-sh">zmd canvas from-canvas project.canvas &gt; project.md
+zmd canvas inspect project.md
+zmd canvas to-canvas project.md &gt; roundtrip.canvas
+</code></pre>
+<p>The first command moves text-card content into the Markdown body and stores
+layout in frontmatter. The last command puts that content back into JSON Canvas
+text nodes. Compare parsed JSON objects when checking the round trip.</p>
+<p>The website build runs this conversion for you: <a href="examples/project.md">download the Markdown canvas</a>.
+Open it in a text editor to see the cards' content. For spatial editing, load it
+through the canvas API and render the nodes and edges in your own application.</p>
+</section>
+<section id="s2">
+<h2 id="how-content-and-layout-fit-together">How content and layout fit together<a class="heading-anchor" href="#how-content-and-layout-fit-together" aria-label="Link to How content and layout fit together">#</a></h2>
+<pre><code class="language-markdown">---
+canvas: jc1.lZBNDoMgEEbvMmsWCNJY9t32AoYFFRSTVhokVWO4e8fW9Cdx0a6Yj8y8zLwZbiAzAk73DiTstC2s5oIzYWpR1ECg88b2IMsZWoMdOsO_OF0t1tGOEdOIBEoJTCDZ8g6tiQjjDGtn28ZFbCgwBN01OFdSwqhKZCWe2BZR_ESs_NkHnMvhTWfsC1_xLfz-r4VFTrJcJUXAmubThl1s1MFfjmjpZcev6XmZP3QPcSH4AZJKdw
+---
+# Alpha
+
+First node.
+
+- a list
+- in a card
+
+&lt;!-- --&gt;
+
+- another list
+</code></pre>
+<p>Decoded (<code>zmd canvas inspect</code>), the value is:</p>
+<pre><code class="language-json">{<span class="hl-a">&quot;v&quot;</span>:<span class="hl-n">1</span>,<span class="hl-a">&quot;hash&quot;</span>:<span class="hl-s">&quot;6ae8ea35325df58f&quot;</span>,
+ <span class="hl-a">&quot;nodes&quot;</span>:[
+  {<span class="hl-a">&quot;id&quot;</span>:<span class="hl-s">&quot;a1&quot;</span>,<span class="hl-a">&quot;type&quot;</span>:<span class="hl-s">&quot;text&quot;</span>,<span class="hl-a">&quot;x&quot;</span>:<span class="hl-n">100</span>,<span class="hl-a">&quot;y&quot;</span>:<span class="hl-n">200</span>,<span class="hl-a">&quot;width&quot;</span>:<span class="hl-n">320</span>,<span class="hl-a">&quot;height&quot;</span>:<span class="hl-n">180</span>,<span class="hl-a">&quot;range&quot;</span>:[<span class="hl-n">0</span>,<span class="hl-n">20</span>]},
+  {<span class="hl-a">&quot;id&quot;</span>:<span class="hl-s">&quot;b2&quot;</span>,<span class="hl-a">&quot;type&quot;</span>:<span class="hl-s">&quot;text&quot;</span>,<span class="hl-a">&quot;x&quot;</span>:<span class="hl-n">500</span>,<span class="hl-a">&quot;y&quot;</span>:<span class="hl-n">200</span>,<span class="hl-a">&quot;width&quot;</span>:<span class="hl-n">320</span>,<span class="hl-a">&quot;height&quot;</span>:<span class="hl-n">180</span>,<span class="hl-a">&quot;color&quot;</span>:<span class="hl-s">&quot;4&quot;</span>,<span class="hl-a">&quot;range&quot;</span>:[<span class="hl-n">22</span>,<span class="hl-n">20</span>]},
+  {<span class="hl-a">&quot;id&quot;</span>:<span class="hl-s">&quot;c3&quot;</span>,<span class="hl-a">&quot;type&quot;</span>:<span class="hl-s">&quot;text&quot;</span>,<span class="hl-a">&quot;x&quot;</span>:<span class="hl-n">900</span>,<span class="hl-a">&quot;y&quot;</span>:<span class="hl-n">200</span>,<span class="hl-a">&quot;width&quot;</span>:<span class="hl-n">320</span>,<span class="hl-a">&quot;height&quot;</span>:<span class="hl-n">180</span>,<span class="hl-a">&quot;range&quot;</span>:[<span class="hl-n">54</span>,<span class="hl-n">14</span>]}],
+ <span class="hl-a">&quot;edges&quot;</span>:[{<span class="hl-a">&quot;id&quot;</span>:<span class="hl-s">&quot;e1&quot;</span>,<span class="hl-a">&quot;fromNode&quot;</span>:<span class="hl-s">&quot;a1&quot;</span>,<span class="hl-a">&quot;toNode&quot;</span>:<span class="hl-s">&quot;b2&quot;</span>,<span class="hl-a">&quot;toEnd&quot;</span>:<span class="hl-s">&quot;arrow&quot;</span>}]}
+</code></pre>
+<p><code>a1</code> is body bytes <code>[0, 20)</code> (<code># Alpha\n\nFirst node.</code>), <code>b2</code> is <code>[22, 42)</code>.
+The <code>&lt;!-- --&gt;</code> between the two lists isn't part of either card. It keeps
+other Markdown readers from merging them into one list (see
+<a href="#writing-the-body">Writing the body</a>).</p>
+<p>Out of scope: reconciling a body edited outside a canvas editor. A reader
+detects that case (the body hash) and refuses or falls back; it doesn't try
+to recover the layout.</p>
+</section>
+<section id="s3">
+<h2 id="the-file">The file<a class="heading-anchor" href="#the-file" aria-label="Link to The file">#</a></h2>
+<p>The keywords MUST, SHOULD and MAY are as in RFC 2119.</p>
+<p><strong>Frontmatter.</strong> The file starts with a line <code>---</code> (trailing spaces
+allowed) and the frontmatter runs to the next line that is <code>---</code> or <code>...</code>.
+If there is no closing line, there's no frontmatter (and no canvas).</p>
+<p><strong>The <code>canvas:</code> key</strong> is a frontmatter line starting, at column 0, with
+<code>canvas:</code> followed by a space, a tab or the end of the line. Its value is
+the rest of that line, plus every following line that is indented or blank.
+So any of these YAML forms works:</p>
+<pre><code class="language-yaml"><span class="hl-a">canvas</span>: jc1.AbC…                 <span class="hl-c"># plain</span>
+<span class="hl-a">canvas</span>: <span class="hl-s">&quot;jc1.AbC…&quot;</span>               <span class="hl-c"># quoted</span>
+<span class="hl-a">canvas</span>: |-                       <span class="hl-c"># a block, for wrapping long values</span>
+  jc1.AbC…
+  …
+</code></pre>
+<p>A reader reduces the value to the bare string by dropping whitespace,
+quotes (<code>&quot;</code>, <code>'</code>), a leading block indicator (<code>|</code>, <code>&gt;</code>, with <code>-</code>/<code>+</code>/digits)
+and <code>#</code> comments to the end of a line. None of those characters can occur in
+the encoded string. Writers SHOULD emit the plain one-line form (zmd wraps
+on request). Other frontmatter keys are the user's, and a writer MUST
+leave them as they are.</p>
+<p><strong>The body</strong> is every byte after the line break that ends the closing
+frontmatter line. All offsets are UTF-8 byte offsets from the start of the
+body, never from the start of the file: the value's length changes on every
+save, so file offsets would never be stable.</p>
+</section>
+<section id="s4">
+<h2 id="the-value">The value<a class="heading-anchor" href="#the-value" aria-label="Link to The value">#</a></h2>
+<pre><code>canvas-value = &quot;jc1.&quot; base64url( deflate-raw( payload-json ) )
+</code></pre>
+<ul>
+<li><code>jc1.</code> names the codec (version 1). A reader MUST reject a codec tag it
+doesn't know. The <code>.</code> can't occur in base64url, so the tag is never
+ambiguous.</li>
+<li>base64url is RFC 4648 §5 (<code>A–Z a–z 0–9 - _</code>) without padding. Readers
+SHOULD tolerate trailing <code>=</code>.</li>
+<li>deflate-raw is RFC 1951 with no zlib or gzip framing (what a browser's
+<code>DecompressionStream(&quot;deflate-raw&quot;)</code> reads).</li>
+<li>payload-json is UTF-8 JSON as below.</li>
+<li>Readers SHOULD cap the decompressed size (zmd: 64 MiB by default).</li>
+</ul>
+</section>
+<section id="s5">
+<h2 id="the-payload">The payload<a class="heading-anchor" href="#the-payload" aria-label="Link to The payload">#</a></h2>
+<p>The payload is a JSON Canvas 1.0 document (<code>nodes</code>, <code>edges</code>, with their
+fields as that spec defines them), with these differences:</p>
+<table>
+<thead>
+<tr><th>Key</th><th>Where</th><th></th></tr>
+</thead>
+<tbody>
+<tr><td><code>&quot;v&quot;: 1</code></td><td>top level</td><td>REQUIRED. The payload version. Readers MUST reject one they don't support.</td></tr>
+<tr><td><code>&quot;hash&quot;: &quot;…&quot;</code></td><td>top level</td><td>OPTIONAL (writers SHOULD include it). 16 lowercase hex digits: the first 8 bytes of SHA-256 of the body.</td></tr>
+<tr><td><code>&quot;range&quot;: [start, length]</code></td><td>text nodes</td><td>Takes the place of <code>&quot;text&quot;</code>: the node's Markdown is <code>body[start, start+length)</code>. Non-negative integers.</td></tr>
+</tbody>
+</table>
+<p>The ranges:</p>
+<ul>
+<li>MUST lie within the body, MUST start and end on UTF-8 character
+boundaries, and MUST NOT overlap. They may come in any order.</li>
+<li>Body bytes outside every range are <strong>separators</strong>. They belong to no node,
+and a reader MUST ignore them.</li>
+<li>A text node MAY carry <code>&quot;text&quot;</code> inline instead of a range (a reader
+accepts it; writers SHOULD use ranges). Nodes of other types never have a
+range.</li>
+</ul>
+<p>The rest follows JSON Canvas:</p>
+<ul>
+<li>The order of <code>nodes</code> is z-order (first = bottom).</li>
+<li>Ids are unique among nodes, and unique among edges.</li>
+<li>An edge's <code>fromNode</code>/<code>toNode</code> MUST name existing nodes.</li>
+<li>JSON Canvas 1.0 specifies integer <code>x</code>, <code>y</code>, <code>width</code>, and <code>height</code>. zmd also
+accepts finite fractional geometry; use integers when exchanging files with
+applications that enforce the standard strictly.</li>
+<li>Keys a reader doesn't know (on the canvas, a node or an edge) MUST be kept
+on a round trip. That is how applications extend the format, for example
+<code>&quot;x-myapp&quot;: {...}</code>.</li>
+<li>Node types JSON Canvas doesn't define are kept with their fields.</li>
+</ul>
+<p>The body order of text nodes is independent of z-order. Writers SHOULD put
+them in reading order (zmd: top to bottom, then left to right, unless the
+application passes an order).</p>
+</section>
+<section id="s6">
+<h2 id="reading">Reading<a class="heading-anchor" href="#reading" aria-label="Link to Reading">#</a></h2>
+<ol>
+<li>Split the file. With no <code>canvas:</code> key, the file is plain Markdown. zmd
+opens it as a canvas of one text node holding the whole body.</li>
+<li>Decode the value. A malformed value is an error.</li>
+<li>If <code>hash</code> is present and doesn't match the body, the body was edited
+outside a canvas editor. A reader SHOULD report this rather than slice
+stale ranges (zmd: <code>error.CanvasStale</code>, unless told not to check).</li>
+<li>Validate the ranges, then slice each text node's Markdown out of the body.</li>
+</ol>
+<p>Each text node is its own Markdown document: parse it alone. The body as a
+whole is for other Markdown readers.</p>
+</section>
+<section id="s7">
+<h2 id="writing-the-body">Writing the body<a class="heading-anchor" href="#writing-the-body" aria-label="Link to Writing the body">#</a></h2>
+<p>The writer controls the separators, so it can make the body read correctly
+everywhere. These rules are what zmd does. Readers don't depend on them;
+they only ignore separators.</p>
+<ul>
+<li>Text nodes follow each other separated by at least one blank line. The
+body ends with a line break.</li>
+<li>When a blank line isn't enough to keep two neighbors apart, the writer
+inserts a <strong>breaker</strong>: an empty HTML comment block, <code>&lt;!-- --&gt;</code>, between
+blank lines. This happens with a list followed by a list, an indented
+paragraph after a list or footnote (it would continue the item), or two
+indented code blocks in a row.</li>
+<li>When a node leaves a construct open at its end, the writer appends the
+<strong>closer</strong> to the separator. Open constructs are a code fence, a <code>$$</code> or
+<code>\[</code> math block, an HTML block of start condition 1–5 (<code>&lt;/pre&gt;</code>, <code>--&gt;</code>,
+<code>?&gt;</code>, <code>&gt;</code>, <code>]]&gt;</code>), or <code>:::</code> divs (innermost first). The node's own text
+stays as it was; inside a canvas the node is parsed alone, where the
+construct simply runs to its end.</li>
+<li>zmd chooses the lightest separator that works and checks the result by
+parsing. For every node, the joined body must parse into exactly the
+node's own top-level blocks, and no block may run into the next node. A
+node that can't be kept apart (rare, pathological input) is reported
+(<code>not_portable</code>) and still saved. Nothing is lost, because a canvas reader
+parses each node alone.</li>
+</ul>
+</section>
+<section id="s8">
+<h2 id="exporting-canvas-content">Exporting canvas content<a class="heading-anchor" href="#exporting-canvas-content" aria-label="Link to Exporting canvas content">#</a></h2>
+<p><code>canvas to-canvas</code> exports the layout and card content as JSON Canvas. The
+ordinary <code>--to html</code>, <code>--to docx</code>, and other document exporters render the
+Markdown body as a linear document; they do not draw the spatial canvas or its
+edges. To export a specific card, pass that card's Markdown to the document
+exporter. A spatial diagram export requires an application-level renderer.</p>
+<p>The format's hash detects a body that no longer matches saved ranges; it is
+not an authenticity check. Edit through <code>Model</code> or <code>MarkdownCanvas</code> when you
+need to preserve the layout, and surface stale-layout errors to the user.</p>
+</section>
+<section id="s9">
+<h2 id="versioning">Versioning<a class="heading-anchor" href="#versioning" aria-label="Link to Versioning">#</a></h2>
+<p>The codec tag (<code>jc1.</code>) versions the encoding; <code>&quot;v&quot;</code> versions the payload
+schema. A more compact encoding (a binary payload, another compressor) gets
+a new tag and leaves existing files readable.</p>
+</section>
+<section id="s10">
+<h2 id="in-zmd">In zmd<a class="heading-anchor" href="#in-zmd" aria-label="Link to In zmd">#</a></h2>
+<p><code>zmd.canvas</code> (<code>src/canvas/</code>) is the core. It does no I/O and reads no clock,
+so it builds for wasm32-freestanding.</p>
+<table>
+<thead>
+<tr><th></th><th></th></tr>
+</thead>
+<tbody>
+<tr><td><code>format</code></td><td><code>Canvas</code>/<code>Node</code>/<code>Edge</code>, <code>decode</code>/<code>encode</code> (<code>jc1.</code>), <code>parseJson</code>/<code>writeJson</code> (payload or JSON Canvas form), <code>bodyHash</code></td></tr>
+<tr><td><code>file</code></td><td><code>split</code> (frontmatter, key, body), <code>load</code>, <code>save</code> (body in reading order, separators, ranges, hash, the key written into the existing frontmatter)</td></tr>
+<tr><td><code>jsoncanvas</code></td><td><code>.canvas</code> ⇄ canvas ⇄ Markdown canvas</td></tr>
+<tr><td><code>Model</code></td><td>the live canvas an editor holds: nodes in z-order, edges, one <code>zmd.Document</code> per text node (incremental re-parse on every edit); <code>load</code>, <code>save</code>, <code>addNode</code>, <code>setNode</code>, <code>setRect</code>, <code>editText</code>, <code>moveNode</code>, <code>addEdge</code>, …</td></tr>
+</tbody>
+</table>
+<pre><code class="language-zig"><span class="hl-k">var</span> diag: zmd.canvas.<span class="hl-t">Diagnostic</span> = .{};
+<span class="hl-k">const</span> m = <span class="hl-k">try</span> zmd.canvas.<span class="hl-t">Model</span>.<span class="hl-f">load</span>(gpa, bytes, .all, .{}, &amp;diag);
+<span class="hl-k">defer</span> m.<span class="hl-f">destroy</span>();
+_ = <span class="hl-k">try</span> m.<span class="hl-f">editText</span>(i, at, del, <span class="hl-s">&quot;typed&quot;</span>);          <span class="hl-c">// → zmd.Change, as Document.edit</span>
+<span class="hl-k">try</span> m.<span class="hl-f">setRect</span>(i, x, y, w, h);
+<span class="hl-k">const</span> saved = <span class="hl-k">try</span> m.<span class="hl-f">save</span>(arena, .{}, &amp;diag);       <span class="hl-c">// saved.bytes: the .md file</span>
+</code></pre>
+<ul>
+<li><strong>C</strong> (<code>include/zmd.h</code>): <code>ZmdCanvas</code> with <code>zmd_canvas_load</code>/<code>_save</code>/
+<code>_node</code>/<code>_add_node</code>/<code>_set_rect</code>/<code>_add_edge</code>/…; <code>zmd_canvas_node_doc</code>
+returns the text node's <code>ZmdDoc*</code>, edited with the usual <code>zmd_doc_*</code> calls.</li>
+<li><strong>Swift</strong>: <code>MarkdownCanvas</code>, where <code>document(at:)</code> is the card's
+<code>MarkdownDocument</code>. These live objects are not thread-safe; serialize edits and
+saves in the host application.</li>
+<li><strong>wasm</strong>: an app writes its own shim around <code>zmd.canvas.Model</code>, as mdpad
+does around <code>zmd.Document</code>. <code>Examples/canvas-wasm/</code> is a reference shim
+with a Node smoke test (<code>zig build test-canvas-wasm</code>).</li>
+<li><strong>CLI</strong>: <code>zmd canvas inspect FILE.md</code>, <code>zmd canvas to-canvas FILE.md</code>,
+<code>zmd canvas from-canvas FILE.canvas</code>.</li>
+<li><strong>Fuzzer</strong>: <code>zig build fuzz-canvas &amp;&amp; zig-out/bin/zmd-fuzz-canvas SECONDS</code>
+(lossless, idempotent round trips; mutated input fails cleanly).</li>
+</ul>
+</section>
+</article>
+<section class="downloads" aria-labelledby="download-heading"><h2 id="download-heading">Read this page in another format</h2><p><a download href="downloads/canvas.html">HTML</a><a download href="downloads/canvas.docx">Word / DOCX</a><a download href="downloads/canvas.epub">EPUB</a><a download href="downloads/canvas.tex">LaTeX source</a><a download href="downloads/canvas.typ">Typst source</a><a download href="downloads/canvas.json">JSON</a><a download href="downloads/canvas.md">Markdown</a></p><p class="source-note">Generated by zmd from the same content. <a href="https://github.com/rishikanthc/zmd/blob/main/docs/canvas.md">View source</a>.</p></section>
+<nav class="pager" aria-label="Adjacent pages"><a class="previous" href="parsing.html"><span>Previous</span>Parsing &amp; editing</a><a class="next" href="templates.html"><span>Next</span>Templates</a></nav></main>
+<footer><nav aria-label="Reference"><a href="compatibility.html">Compatibility &amp; limits</a><a href="template-divergences.html">Template compatibility</a><a href="exporter-api.html">Exporter API</a><a href="internals.html">Parser internals</a></nav><p>zmd 0.3.1 · Apache-2.0 · By <a href="https://rishikanthc.com/">Rishikanth Chandrasekaran</a></p><p>Written in Markdown. Rendered with zmd.</p></footer>
+</div></body></html>

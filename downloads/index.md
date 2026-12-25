@@ -14,6 +14,8 @@ Use the parser when you need to understand a document. Use a live document when 
 | Parser | A flat AST, content ranges, and markup ranges in UTF-8 bytes |
 | Live document | Incremental edits and a report of the affected range |
 | Resolved document | Shared numbering, cross-references, citations, and table structure |
+| Canvases | JSON Canvas layout with Markdown card content and live editing |
+| Templates | Data-driven Markdown generation with variables, filters, and logic |
 | Exporters | HTML, LaTeX, Typst, JSON, EPUB, and DOCX |
 
 The layers can be used independently. A text editor does not need to use the export pipeline, and an export tool does not need to keep a live document.
@@ -21,6 +23,8 @@ The layers can be used independently. A text editor does not need to use the exp
 ## Start with your use case
 
 - **Build an editor.** Read [Parsing and editing](https://rishikanthc.com/apps/zmd/parsing.html) for source ranges and incremental updates.
+- **Build a canvas editor.** Read [Markdown canvases](https://rishikanthc.com/apps/zmd/canvas.html) for layout, conversion, and card editing.
+- **Generate Markdown from data.** Read [Templates](https://rishikanthc.com/apps/zmd/templates.html) for the language, custom filters, and export pipeline.
 - **Publish a document.** Read [Exporting documents](https://rishikanthc.com/apps/zmd/exports.html) for the six formats and their trade-offs.
 - **Control the output.** Read [Customizing exports](https://rishikanthc.com/apps/zmd/customization.html) for renderer hooks and styling.
 - **Try the command line.** Follow [Getting started](https://rishikanthc.com/apps/zmd/getting-started.html) to install and convert your first file.

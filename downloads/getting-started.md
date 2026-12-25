@@ -97,3 +97,10 @@ swift test
 ```
 
 See the [Swift examples in the repository](https://github.com/rishikanthc/zmd/tree/main/Sources/Zmd) for editing, resolved documents, templates, and canvases. A prebuilt Swift package distribution is not currently part of the installation flow.
+
+## Explore the other workflows
+
+[Markdown canvases](https://rishikanthc.com/apps/zmd/canvas.html) store card content and layout in a single
+Markdown file, with conversion to and from JSON Canvas. [Templates](https://rishikanthc.com/apps/zmd/templates.html)
+generate Markdown from data before parsing, editing, or exporting it. Both
+guides include downloadable inputs and examples you can run with the CLI.

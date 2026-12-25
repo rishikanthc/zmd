@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intentional divergences from knap (TypeScript)</title>
+</head>
+<body>
+<header class="title-block">
+<h1 class="title">Intentional divergences from knap (TypeScript)</h1>
+<p class="author">Rishikanth Chandrasekaran</p>
+</header>
+<main>
+<p>The port targets knap's <em>language behaviour</em> (the portable fixtures in <code>tests/template/render.json</code>
+and the recorded corpus), not JavaScript engine quirks. Each entry says what differs and why.</p>
+<table>
+<thead>
+<tr><th>Area</th><th>knap (JS)</th><th>zmd (Zig)</th><th>Why</th></tr>
+</thead>
+<tbody>
+<tr><td>String length / slicing / truncation</td><td>UTF-16 code units</td><td>Unicode code points</td><td>Natural for UTF-8 strings; avoids splitting surrogate pairs</td></tr>
+<tr><td>Render limits (<code>maxOutputLength</code>, <code>maxValueLength</code>)</td><td>UTF-16 length</td><td>byte length</td><td>Cheap and deterministic</td></tr>
+<tr><td>Lowercasing for <code>contains</code>, similarity hints</td><td>Unicode <code>toLowerCase</code></td><td>ASCII case folding</td><td>No Unicode case tables in Zig std</td></tr>
+<tr><td>Dates</td><td>dayjs, host timezone and locale</td><td>UTC, English names</td><td>Deterministic output</td></tr>
+<tr><td>Regex</td><td>JavaScript <code>RegExp</code></td><td>vendored PCRE2, JS patterns translated (<code>text_regex.zig</code>)</td><td>No regex in Zig std</td></tr>
+<tr><td>Async filters and resolvers</td><td><code>Promise</code>-based</td><td>synchronous callbacks</td><td>Zig has no event loop requirement here</td></tr>
+<tr><td>Object/array <code>==</code></td><td>JavaScript reference equality</td><td>same (identity), but distinct empty arrays may compare equal</td><td>Allocation detail</td></tr>
+<tr><td>Variables passed to <code>render</code></td><td>mutated by <code>{% set %}</code></td><td>copied first</td><td>Caller data stays untouched</td></tr>
+</tbody>
+</table>
+<section id="s1">
+<h2><span class="secno">01</span> Filter-level notes (from the port)</h2>
+<table>
+<thead>
+<tr><th>Filter(s)</th><th>Difference</th><th>Why</th></tr>
+</thead>
+<tbody>
+<tr><td><code>length</code>, <code>slice</code> (string), <code>reverse</code> (string)</td><td>Count/reverse by Unicode code point. The reference turns an emoji into lone surrogates when reversing.</td><td>Strings are UTF-8; code points are the natural unit</td></tr>
+<tr><td><code>map</code></td><td>A string-literal expression such as <code>x =&gt; &quot;&lt;${x}&gt;&quot;</code> inserts the item literally; the reference runs it through JS <code>String.replace</code>, so <code>$&amp;</code>/<code>$$</code> inside an item would be interpreted</td><td>JS replacement-pattern quirk</td></tr>
+<tr><td><code>footnote</code></td><td>Footnote ids lowercase ASCII only</td><td>No Unicode case tables in Zig std</td></tr>
+<tr><td><code>fragment_link</code></td><td>Uses a local PCRE2-based <code>strip_md</code>: <code>\w</code> is ASCII, <code>\s</code> is PCRE's Unicode whitespace, <code>.</code>/<code>^</code>/<code>$</code> use <code>\r</code>/<code>\n</code> only as line ends</td><td>Regex dialect</td></tr>
+<tr><td><code>hard_break</code></td><td>Only <code>\r</code> and <code>\n</code> start a line (not U+2028/U+2029)</td><td>Regex dialect</td></tr>
+<tr><td><code>table</code></td><td>Inputs that make the reference throw a JS exception (null rows, non-array rows after an array first row) emit the &quot;Could not parse value as JSON table data&quot; warning and return the input unchanged</td><td>Reconstructed from the source; no reference test or fuzz case exercises it</td></tr>
+<tr><td><code>link</code></td><td>On an array of objects each object's entries are joined with <code>,</code>, as in the reference</td><td>Kept for parity</td></tr>
+<tr><td>Regex-taking filters</td><td>PCRE2 syntax (a superset of JavaScript's for common patterns); no <code>lastIndex</code> state</td><td>Vendored engine</td></tr>
+<tr><td><code>replace</code>, <code>split</code></td><td>Regexes are translated from JavaScript to PCRE2 (<code>text_regex.zig</code>: ASCII <code>\w \d \s \b</code>, JS line terminators). An astral character is one code point, so empty matches and <code>split('')</code> never fall inside a surrogate pair</td><td>Code-point strings</td></tr>
+<tr><td><code>safe_name</code></td><td>The 245-character cut counts code points</td><td>Code-point strings</td></tr>
+<tr><td><code>truncate</code></td><td>Approximate grapheme segmentation (combining marks, ZWJ emoji, flags, Hangul, variation selectors) instead of <code>Intl.Segmenter</code></td><td>No ICU in Zig std</td></tr>
+<tr><td><code>upper</code>, <code>lower</code>, <code>capitalize</code>, <code>title</code></td><td>Case tables for ASCII, Latin-1/Extended, Greek, Cyrillic, Armenian (plus ß→SS, ligatures, final sigma); other scripts unchanged</td><td>No Unicode tables in Zig std</td></tr>
+<tr><td>Regex error messages</td><td>V8 wording for common mistakes (<code>Unterminated group</code>, <code>Nothing to repeat</code>, …); rarer errors use PCRE2's text</td><td>Different engine</td></tr>
+<tr><td><code>date</code></td><td>UTC and English only. Formats lacking year/day fill from the real current UTC date, as dayjs does. Tokens <code>z</code>, <code>zzz</code>, <code>gggg</code> fail with <code>unsupported date format token</code> (the reference throws a minifier-dependent TypeError because those dayjs plugins are not loaded)</td><td>Deterministic output</td></tr>
+<tr><td><code>calc</code>, <code>number_format</code></td><td><code>pow</code> via libc; <code>toFixed</code> is exact big-integer arithmetic (<code>1.005</code> → <code>1.00</code>)</td><td>Matches V8</td></tr>
+</tbody>
+</table>
+</section>
+</main>
+</body>
+</html>

@@ -93,3 +93,7 @@ The Swift wrapper currently references a locally built XCFramework. Build it bef
 #zmd-code("sh", "scripts/make-xcframework.sh\nswift build\nswift test")
 
 See the #link("https://github.com/rishikanthc/zmd/tree/main/Sources/Zmd")[Swift examples in the repository]; for editing, resolved documents, templates, and canvases. A prebuilt Swift package distribution is not currently part of the installation flow.
+
+#zmd-heading(2, num: "07", attrs: (:))[Explore the other workflows] <s7>
+
+#link("https://rishikanthc.com/apps/zmd/canvas.html")[Markdown canvases]; store card content and layout in a single Markdown file, with conversion to and from JSON Canvas. #link("https://rishikanthc.com/apps/zmd/templates.html")[Templates]; generate Markdown from data before parsing, editing, or exporting it. Both guides include downloadable inputs and examples you can run with the CLI.
