@@ -24,6 +24,26 @@ PAGES = [
     ('exporter-api', 'Exporter API', 'Reference', ROOT / 'docs/exporters.md'),
     ('internals', 'Parser internals', 'Reference', ROOT / 'docs/internals.md'),
 ]
+# Keep summaries specific to the visible guide; reused for search and sharing.
+DESCRIPTIONS = {
+    'index': 'zmd is an open-source Markdown engine in Zig with C and Swift bindings, incremental parsing, customizable exports, Markdown canvases, and templates.',
+    'getting-started': 'Install zmd with Homebrew or build from source. Convert Markdown with the CLI and integrate the engine into Zig, C, or Swift applications.',
+    'parsing': 'Parse Markdown into a source-mapped syntax tree and apply incremental edits with zmd. Learn UTF-8 ranges, live documents, and editor integration.',
+    'canvas': 'Store JSON Canvas 1.0 layout and card content in one Markdown file. Convert canvases and edit cards with zmd APIs and command-line tools.',
+    'templates': 'Generate Markdown from JSON data using zmd template: variables, filters, loops, custom filters, and a pipeline to export the rendered document.',
+    'exports': 'Export Markdown to HTML, DOCX, EPUB, LaTeX, Typst, and JSON with zmd. Learn the CLI, shared document resolution, and each format’s limits.',
+    'customization': 'Customize zmd exports with HTML renderer hooks, CSS, and format-specific options. Follow the documentation site’s working custom renderer example.',
+    'compatibility': 'Review zmd’s CommonMark coverage, Markdown extensions, platform support, export limitations, and integration considerations before adopting it.',
+    'template-divergences': 'Compare zmd templates with the knap reference implementation: intentional differences, supported behavior, and portability considerations.',
+    'exporter-api': 'Use zmd’s resolved-document and exporter APIs in Zig, C, and Swift to produce HTML, LaTeX, Typst, JSON, EPUB, and DOCX.',
+    'internals': 'Understand zmd’s parser architecture, source ranges, incremental editing, and document data structures for contributors and integrators.',
+}
+
+
+def canonical_url(base, slug):
+    return urljoin(base, '' if slug == 'index' else slug + '.html')
+
+
 FORMATS = [('html', 'html', 'HTML'), ('docx', 'docx', 'Word / DOCX'), ('epub', 'epub', 'EPUB'),
            ('latex', 'tex', 'LaTeX source'), ('typst', 'typ', 'Typst source'), ('json', 'json', 'JSON')]
 
@@ -63,6 +83,7 @@ def main():
     parser.add_argument('--output', type=Path, default=ROOT / 'dist/docs')
     parser.add_argument('--url', default='https://rishikanthc.com/apps/zmd/')
     args = parser.parse_args()
+    args.url = args.url.rstrip('/') + '/'
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
     (out / 'downloads').mkdir(exist_ok=True)
@@ -125,10 +146,42 @@ def main():
         following = PAGES[position + 1] if position + 1 < len(PAGES) else None
         pager = ''.join(f'<a class="{direction.lower()}" href="{p[0]}.html"><span>{direction}</span>{html.escape(p[1])}</a>' for direction, p in [('Previous', previous), ('Next', following)] if p)
         source_url = 'https://github.com/rishikanthc/zmd/blob/main/' + str(source.relative_to(ROOT))
+        canonical = canonical_url(args.url, slug)
+        page_title = 'zmd — Markdown engine, incremental parsing & exports' if slug == 'index' else title + ' · zmd'
+        description = DESCRIPTIONS[slug]
+        structured = {
+            '@context': 'https://schema.org',
+            '@type': 'TechArticle',
+            '@id': canonical + '#article',
+            'url': canonical,
+            'headline': title,
+            'description': description,
+            'inLanguage': 'en',
+            'mainEntityOfPage': canonical,
+            'author': {'@type': 'Person', 'name': 'Rishikanth Chandrasekaran', 'url': 'https://rishikanthc.com/'},
+            'isPartOf': {'@type': 'WebSite', '@id': args.url + '#website', 'name': 'zmd documentation', 'url': args.url},
+            'about': {
+                '@type': 'SoftwareSourceCode', '@id': args.url + '#zmd', 'name': 'zmd',
+                'description': DESCRIPTIONS['index'], 'url': args.url,
+                'codeRepository': 'https://github.com/rishikanthc/zmd',
+                'programmingLanguage': 'Zig', 'version': version,
+                'license': 'https://github.com/rishikanthc/zmd/blob/main/LICENSE',
+            },
+        }
+        # Escape HTML delimiters so future content cannot terminate the script.
+        structured_json = json.dumps(structured, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
         page = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{html.escape(title)} · zmd</title><meta name="description" content="zmd documentation: {html.escape(title, quote=True)}. An incremental Markdown engine with customizable multi-format exports.">
-<meta name="generator" content="zmd {version}"><link rel="canonical" href="{args.url}{'' if slug == 'index' else slug + '.html'}">
+<title>{html.escape(page_title)}</title><meta name="description" content="{html.escape(description, quote=True)}">
+<meta name="generator" content="zmd {version}"><link rel="canonical" href="{html.escape(canonical, quote=True)}">
+<meta property="og:type" content="article"><meta property="og:site_name" content="zmd documentation">
+<meta property="og:title" content="{html.escape(page_title, quote=True)}"><meta property="og:description" content="{html.escape(description, quote=True)}">
+<meta property="og:url" content="{html.escape(canonical, quote=True)}"><meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="{html.escape(page_title, quote=True)}">
+<meta name="twitter:description" content="{html.escape(description, quote=True)}">
+<link rel="alternate" type="text/markdown" title="Markdown source" href="downloads/{slug}.md">
+<link rel="sitemap" type="application/xml" href="sitemap.xml">
+<script type="application/ld+json">{structured_json}</script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="assets/fonts/InclusiveSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/docs.css"><script defer src="assets/docs.js"></script>
 </head><body><a class="skip" href="#content">Skip to content</a><div class="page">
@@ -143,7 +196,7 @@ def main():
     revision = run('git', 'rev-parse', 'HEAD').decode().strip()
     (out / 'build-info.json').write_text(json.dumps({'commit': revision, 'version': version}) + '\n')
     (out / '.nojekyll').touch()
-    (out / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{args.url}{"" if slug == "index" else slug + ".html"}</loc></url>' for slug, *_ in PAGES) + '</urlset>')
+    (out / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{html.escape(canonical_url(args.url, slug))}</loc></url>' for slug, *_ in PAGES) + '</urlset>')
     print(f'Built {len(PAGES)} pages and {len(PAGES) * len(FORMATS)} exports in {out}')
 
 

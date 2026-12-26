@@ -2,7 +2,7 @@
 
 zmd parses Markdown into a source-mapped syntax tree, updates documents as you edit, and exports resolved content to six formats. It is written in Zig, with C and Swift bindings for application developers.
 
-## What zmd does
+## What can I build with zmd?
 
 Use the parser when you need to understand a document. Use a live document when you need to edit it. Use the resolved document and exporters when you need to publish it.
 
@@ -41,6 +41,26 @@ This note is rendered by a custom HTML container hook. Its content is ordinary M
 zmd supports CommonMark and selected GitHub Flavored Markdown extensions, with opt-in math, wiki links, callouts, frontmatter, footnotes, and structural publishing extensions such as attributes, fenced containers, definition lists, captions, and cross-references.
 
 The repository reports 652/652 examples for CommonMark 0.31.2. Extension behavior has deliberate differences, so consult the [compatibility notes](compatibility.html) before replacing an existing parser.
+
+## Common questions
+
+### Can I use zmd without writing Zig?
+
+Yes. Use the command-line tool to convert files, the C API to integrate with other
+languages, or the Swift bindings for Swift applications. See [Getting started](getting-started.html)
+for installation and integration examples.
+
+### Can I customize exported documents?
+
+Yes. zmd exposes renderer hooks and format-specific options for controlling output.
+For example, HTML exports can use custom CSS and named-container renderers. See
+[Customizing exports](customization.html) for the renderer used by this documentation.
+
+### Does zmd export PDF directly?
+
+No. zmd exports HTML, DOCX, EPUB, LaTeX source, Typst source, and JSON. PDF requires
+an additional rendering or compilation step outside zmd. See [Exporting documents](exports.html)
+for format capabilities and limitations.
 
 ## Project status
 

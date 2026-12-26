@@ -51,9 +51,25 @@ personal site's deployment workflow. No DNS changes are needed.
 
 ## Typography
 
-The reading layout follows mdpad's sans mode: self-hosted Inclusive Sans at
-17px with 1.7 line spacing and a 38em measure, plus Geist Mono for code. The
-paper and ink colors come from mdpad's Flexoki-based palette. Font OFL files
+The reading layout follows mdpad's compact sans mode: self-hosted Inclusive Sans at
+17px with 1.52 line spacing, .75em paragraph gaps, .12em list spacing, and a
+38em measure, plus Geist Mono for code. The paper and ink colors come from mdpad's Flexoki-based palette. Font OFL files
 and the Flexoki MIT license are included under `assets/`. Navigation and
 exports are ordinary text links; there are no persistent side panels or
 application controls around the article.
+
+## Search and answer-engine discovery
+
+Every article is delivered as static HTML with a unique description, canonical URL,
+Open Graph/Twitter summary metadata, and TechArticle JSON-LD describing the visible
+content and the zmd source project. Alternate Markdown links expose the same content
+for readers and tools. Keep summaries in `DESCRIPTIONS` aligned with their guides.
+The introduction answers common integration and export questions with links to the
+full contracts and limitations; avoid unsupported performance or compatibility claims.
+
+`sitemap.xml` lists the canonical documentation pages. The host's root `robots.txt`
+references this sitemap as well as the personal-site sitemap. A robots.txt inside
+`/apps/zmd/` would not control crawling. Downloads remain reproducible zmd output;
+they are not included in the sitemap. The validator checks metadata consistency,
+unique descriptions, JSON-LD, and sitemap coverage along with links and exports.
+These changes support discovery; they do not guarantee indexing or AI citations.
