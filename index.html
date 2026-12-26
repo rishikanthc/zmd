@@ -1,7 +1,15 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A Markdown engine for developers · zmd</title><meta name="description" content="zmd documentation: A Markdown engine for developers. An incremental Markdown engine with customizable multi-format exports.">
+<title>zmd — Markdown engine, incremental parsing &amp; exports</title><meta name="description" content="zmd is an open-source Markdown engine in Zig with C and Swift bindings, incremental parsing, customizable exports, Markdown canvases, and templates.">
 <meta name="generator" content="zmd 0.3.1"><link rel="canonical" href="https://rishikanthc.com/apps/zmd/">
+<meta property="og:type" content="article"><meta property="og:site_name" content="zmd documentation">
+<meta property="og:title" content="zmd — Markdown engine, incremental parsing &amp; exports"><meta property="og:description" content="zmd is an open-source Markdown engine in Zig with C and Swift bindings, incremental parsing, customizable exports, Markdown canvases, and templates.">
+<meta property="og:url" content="https://rishikanthc.com/apps/zmd/"><meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="zmd — Markdown engine, incremental parsing &amp; exports">
+<meta name="twitter:description" content="zmd is an open-source Markdown engine in Zig with C and Swift bindings, incremental parsing, customizable exports, Markdown canvases, and templates.">
+<link rel="alternate" type="text/markdown" title="Markdown source" href="downloads/index.md">
+<link rel="sitemap" type="application/xml" href="sitemap.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "@id": "https://rishikanthc.com/apps/zmd/#article", "url": "https://rishikanthc.com/apps/zmd/", "headline": "A Markdown engine for developers", "description": "zmd is an open-source Markdown engine in Zig with C and Swift bindings, incremental parsing, customizable exports, Markdown canvases, and templates.", "inLanguage": "en", "mainEntityOfPage": "https://rishikanthc.com/apps/zmd/", "author": {"@type": "Person", "name": "Rishikanth Chandrasekaran", "url": "https://rishikanthc.com/"}, "isPartOf": {"@type": "WebSite", "@id": "https://rishikanthc.com/apps/zmd/#website", "name": "zmd documentation", "url": "https://rishikanthc.com/apps/zmd/"}, "about": {"@type": "SoftwareSourceCode", "@id": "https://rishikanthc.com/apps/zmd/#zmd", "name": "zmd", "description": "zmd is an open-source Markdown engine in Zig with C and Swift bindings, incremental parsing, customizable exports, Markdown canvases, and templates.", "url": "https://rishikanthc.com/apps/zmd/", "codeRepository": "https://github.com/rishikanthc/zmd", "programmingLanguage": "Zig", "version": "0.3.1", "license": "https://github.com/rishikanthc/zmd/blob/main/LICENSE"}}</script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="assets/fonts/InclusiveSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/docs.css"><script defer src="assets/docs.js"></script>
 </head><body><a class="skip" href="#content">Skip to content</a><div class="page">
@@ -12,7 +20,7 @@
 <p>zmd parses Markdown into a source-mapped syntax tree, updates documents as you edit, and exports resolved content to six formats. It is written in Zig, with C and Swift bindings for application developers.</p>
 </section>
 <section id="s1">
-<h2 id="what-zmd-does">What zmd does<a class="heading-anchor" href="#what-zmd-does" aria-label="Link to What zmd does">#</a></h2>
+<h2 id="what-can-i-build-with-zmd">What can I build with zmd?<a class="heading-anchor" href="#what-can-i-build-with-zmd" aria-label="Link to What can I build with zmd?">#</a></h2>
 <p>Use the parser when you need to understand a document. Use a live document when you need to edit it. Use the resolved document and exporters when you need to publish it.</p>
 <table>
 <thead>
@@ -54,6 +62,21 @@
 <p>The repository reports 652/652 examples for CommonMark 0.31.2. Extension behavior has deliberate differences, so consult the <a href="compatibility.html">compatibility notes</a> before replacing an existing parser.</p>
 </section>
 <section id="s5">
+<h2 id="common-questions">Common questions<a class="heading-anchor" href="#common-questions" aria-label="Link to Common questions">#</a></h2>
+<h3 id="can-i-use-zmd-without-writing-zig">Can I use zmd without writing Zig?<a class="heading-anchor" href="#can-i-use-zmd-without-writing-zig" aria-label="Link to Can I use zmd without writing Zig?">#</a></h3>
+<p>Yes. Use the command-line tool to convert files, the C API to integrate with other
+languages, or the Swift bindings for Swift applications. See <a href="getting-started.html">Getting started</a>
+for installation and integration examples.</p>
+<h3 id="can-i-customize-exported-documents">Can I customize exported documents?<a class="heading-anchor" href="#can-i-customize-exported-documents" aria-label="Link to Can I customize exported documents?">#</a></h3>
+<p>Yes. zmd exposes renderer hooks and format-specific options for controlling output.
+For example, HTML exports can use custom CSS and named-container renderers. See
+<a href="customization.html">Customizing exports</a> for the renderer used by this documentation.</p>
+<h3 id="does-zmd-export-pdf-directly">Does zmd export PDF directly?<a class="heading-anchor" href="#does-zmd-export-pdf-directly" aria-label="Link to Does zmd export PDF directly?">#</a></h3>
+<p>No. zmd exports HTML, DOCX, EPUB, LaTeX source, Typst source, and JSON. PDF requires
+an additional rendering or compilation step outside zmd. See <a href="exports.html">Exporting documents</a>
+for format capabilities and limitations.</p>
+</section>
+<section id="s6">
 <h2 id="project-status">Project status<a class="heading-anchor" href="#project-status" aria-label="Link to Project status">#</a></h2>
 <p>zmd is an Apache-2.0 open-source project maintained by <a href="https://rishikanthc.com/">Rishikanth Chandrasekaran</a>. It is currently pre-1.0: pin a release when integrating it, and review changes before upgrading.</p>
 <p>The project includes automated tests on Linux and macOS, C API tests, template parity tests, and incremental-edit fuzz checks. <a href="https://github.com/rishikanthc/zmd">Browse the source</a> or <a href="https://github.com/rishikanthc/zmd/issues">report an issue</a>.</p>

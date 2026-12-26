@@ -1,7 +1,15 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Internals · zmd</title><meta name="description" content="zmd documentation: Internals. An incremental Markdown engine with customizable multi-format exports.">
+<title>Internals · zmd</title><meta name="description" content="Understand zmd’s parser architecture, source ranges, incremental editing, and document data structures for contributors and integrators.">
 <meta name="generator" content="zmd 0.3.1"><link rel="canonical" href="https://rishikanthc.com/apps/zmd/internals.html">
+<meta property="og:type" content="article"><meta property="og:site_name" content="zmd documentation">
+<meta property="og:title" content="Internals · zmd"><meta property="og:description" content="Understand zmd’s parser architecture, source ranges, incremental editing, and document data structures for contributors and integrators.">
+<meta property="og:url" content="https://rishikanthc.com/apps/zmd/internals.html"><meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="Internals · zmd">
+<meta name="twitter:description" content="Understand zmd’s parser architecture, source ranges, incremental editing, and document data structures for contributors and integrators.">
+<link rel="alternate" type="text/markdown" title="Markdown source" href="downloads/internals.md">
+<link rel="sitemap" type="application/xml" href="sitemap.xml">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "@id": "https://rishikanthc.com/apps/zmd/internals.html#article", "url": "https://rishikanthc.com/apps/zmd/internals.html", "headline": "Internals", "description": "Understand zmd’s parser architecture, source ranges, incremental editing, and document data structures for contributors and integrators.", "inLanguage": "en", "mainEntityOfPage": "https://rishikanthc.com/apps/zmd/internals.html", "author": {"@type": "Person", "name": "Rishikanth Chandrasekaran", "url": "https://rishikanthc.com/"}, "isPartOf": {"@type": "WebSite", "@id": "https://rishikanthc.com/apps/zmd/#website", "name": "zmd documentation", "url": "https://rishikanthc.com/apps/zmd/"}, "about": {"@type": "SoftwareSourceCode", "@id": "https://rishikanthc.com/apps/zmd/#zmd", "name": "zmd", "description": "zmd is an open-source Markdown engine in Zig with C and Swift bindings, incremental parsing, customizable exports, Markdown canvases, and templates.", "url": "https://rishikanthc.com/apps/zmd/", "codeRepository": "https://github.com/rishikanthc/zmd", "programmingLanguage": "Zig", "version": "0.3.1", "license": "https://github.com/rishikanthc/zmd/blob/main/LICENSE"}}</script>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="assets/fonts/InclusiveSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/docs.css"><script defer src="assets/docs.js"></script>
 </head><body><a class="skip" href="#content">Skip to content</a><div class="page">

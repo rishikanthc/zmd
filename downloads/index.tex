@@ -56,7 +56,7 @@
 
 zmd parses Markdown into a source-mapped syntax tree, updates documents as you edit, and exports resolved content to six formats. It is written in Zig, with C and Swift bindings for application developers.
 
-\zmdnum{section}{01}\section{What zmd does}\label{s1}
+\zmdnum{section}{01}\section{What can I build with zmd?}\label{s1}
 
 Use the parser when you need to understand a document. Use a live document when you need to edit it. Use the resolved document and exporters when you need to publish it.
 
@@ -104,7 +104,27 @@ zmd supports CommonMark and selected GitHub Flavored Markdown extensions, with o
 
 The repository reports 652/652 examples for CommonMark 0.31.2. Extension behavior has deliberate differences, so consult the \href{https://rishikanthc.com/apps/zmd/compatibility.html}{compatibility notes} before replacing an existing parser.
 
-\zmdnum{section}{05}\section{Project status}\label{s5}
+\zmdnum{section}{05}\section{Common questions}\label{s5}
+
+\zmdnum{subsection}{5.1}\subsection{Can I use zmd without writing Zig?}\label{s5-1}
+
+Yes. Use the command-line tool to convert files, the C API to integrate with other
+languages, or the Swift bindings for Swift applications. See \href{https://rishikanthc.com/apps/zmd/getting-started.html}{Getting started}
+for installation and integration examples.
+
+\zmdnum{subsection}{5.2}\subsection{Can I customize exported documents?}\label{s5-2}
+
+Yes. zmd exposes renderer hooks and format-specific options for controlling output.
+For example, HTML exports can use custom CSS and named-container renderers. See
+\href{https://rishikanthc.com/apps/zmd/customization.html}{Customizing exports} for the renderer used by this documentation.
+
+\zmdnum{subsection}{5.3}\subsection{Does zmd export PDF directly?}\label{s5-3}
+
+No. zmd exports HTML, DOCX, EPUB, LaTeX source, Typst source, and JSON. PDF requires
+an additional rendering or compilation step outside zmd. See \href{https://rishikanthc.com/apps/zmd/exports.html}{Exporting documents}
+for format capabilities and limitations.
+
+\zmdnum{section}{06}\section{Project status}\label{s6}
 
 zmd is an Apache-2.0 open-source project maintained by \href{https://rishikanthc.com/}{Rishikanth Chandrasekaran}. It is currently pre-1.0: pin a release when integrating it, and review changes before upgrading.
 
